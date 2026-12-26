@@ -306,6 +306,19 @@ body.night-vision .btn-primary {
 
 .file-btn {
   position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.file-btn input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 100px;
+  z-index: 2;
 }
 
 .card {

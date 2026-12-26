@@ -30,7 +30,7 @@
         </span>
         <div>
           <h1 class="brand-title">ScaleShot</h1>
-          <span class="brand-sub">SoloShot + ScaleID · Offline</span>
+          <span class="brand-sub">SoloShot + ScaleID · v2</span>
         </div>
       </div>
 
@@ -111,17 +111,21 @@
           <!-- Camera Inactive / Permission Fallback Overlay -->
           <div id="camera-placeholder" class="camera-placeholder">
             <div class="placeholder-inner">
-              <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                 <circle cx="12" cy="13" r="4"></circle>
               </svg>
               <h2>SoloShot — Foto Ricordo Hands-Free</h2>
-              <p>Posiziona il telefono sul picchetto. Ti guida a voce per inquadrare <strong>sia te che tutta la carpa</strong> e scatta la raffica nitida in meno di 45 secondi.</p>
+              <p>Inquadra <strong>sia te che tutta la carpa</strong> con fotocamera live, oppure carica direttamente da <strong>Galleria / Google Foto</strong>.</p>
               <div class="placeholder-actions">
-                <button id="btn-start-camera" class="btn btn-primary btn-lg" type="button">Attiva Fotocamera</button>
-                <label class="btn btn-secondary btn-lg file-btn">
-                  Carica Foto da Galleria
-                  <input id="input-camera-upload" type="file" accept="image/*" hidden />
+                <button id="btn-start-camera" class="btn btn-primary" type="button">Attiva Fotocamera Live</button>
+                <label class="btn btn-secondary file-btn">
+                  Galleria / Google Foto
+                  <input id="input-camera-upload" type="file" accept="image/*" />
+                </label>
+                <label class="btn btn-ghost file-btn">
+                  Scatta con Camera Telefono
+                  <input id="input-native-camera" type="file" accept="image/*" capture="environment" />
                 </label>
               </div>
               <p id="camera-error-msg" class="error-inline hidden"></p>
@@ -132,7 +136,7 @@
           <div class="hud-bottom">
             <div id="framing-status" class="framing-banner">
               <span id="framing-dot" class="status-dot"></span>
-              <span id="framing-text">Attiva la fotocamera o carica una foto ricordo</span>
+              <span id="framing-text">Attiva la fotocamera o carica da Galleria / Google Foto</span>
             </div>
             <div id="whistle-meter-wrap" class="whistle-meter hidden">
               <span>FISCHIO</span>
@@ -183,9 +187,9 @@
           <!-- Secondary Bankside Actions -->
           <div class="quick-row">
             <button id="btn-timer-toggle" class="btn btn-ghost" type="button">Avvia Timer Carp-Care</button>
-            <label class="btn btn-ghost file-btn">
-              Importa Foto Ricordo
-              <input id="input-quick-upload" type="file" accept="image/*" hidden />
+            <label class="btn btn-secondary file-btn">
+              Galleria / Google Foto
+              <input id="input-quick-upload" type="file" accept="image/*" />
             </label>
           </div>
         </div>
@@ -214,9 +218,9 @@
             <h2>ScaleID — Riconoscimento Squame</h2>
             <p class="muted">Conserva la <strong>foto ricordo intera (tu + carpa)</strong> e ritaglia solo il fianco del pesce per l'impronta biometrica.</p>
           </div>
-          <label class="btn btn-secondary btn-sm file-btn">
-            Carica Foto
-            <input id="input-scaleid-upload" type="file" accept="image/*" hidden />
+          <label class="btn btn-primary btn-sm file-btn">
+            Galleria / Google Foto
+            <input id="input-scaleid-upload" type="file" accept="image/*" />
           </label>
         </div>
 
@@ -248,10 +252,10 @@
 
           <div id="cropper-container" class="cropper-container">
             <div id="cropper-empty" class="cropper-empty">
-              <p>Scatta una foto ricordo in <strong>SoloShot</strong> oppure carica una foto di carpa dalla galleria per analizzarne le squame.</p>
+              <p>Scatta una foto ricordo in <strong>SoloShot</strong> oppure carica una foto di carpa dalla <strong>Galleria / Google Foto</strong> per analizzarne le squame.</p>
               <label class="btn btn-primary file-btn">
-                Scegli Foto dalla Galleria
-                <input id="input-scaleid-empty" type="file" accept="image/*" hidden />
+                Scegli da Galleria / Google Foto
+                <input id="input-scaleid-empty" type="file" accept="image/*" />
               </label>
             </div>
             <canvas id="cropper-canvas" class="cropper-canvas hidden"></canvas>
@@ -364,10 +368,14 @@
             <p class="muted">100% locale sul dispositivo · Foto ricordo complete + curve di crescita.</p>
           </div>
           <div class="archive-tools">
-            <button id="btn-export-backup" class="btn btn-sm btn-secondary" type="button">Esporta JSON</button>
+            <label class="btn btn-sm btn-primary file-btn">
+              + Foto Galleria
+              <input id="input-archive-upload" type="file" accept="image/*" />
+            </label>
+            <button id="btn-export-backup" class="btn btn-sm btn-secondary" type="button">Esporta</button>
             <label class="btn btn-sm btn-ghost file-btn">
               Importa
-              <input id="input-import-backup" type="file" accept="application/json" hidden />
+              <input id="input-import-backup" type="file" accept="application/json" />
             </label>
           </div>
         </div>

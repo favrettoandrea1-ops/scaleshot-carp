@@ -85,13 +85,35 @@ function downloadDataUrl(dataUrl, filename) {
   a.remove();
 }
 
-function fileToDataUrl(file) {
-  return new Promise((resolve, reject) => {
+/**
+ * Loads an image file (Gallery, Google Photos, or Native Camera capture)
+ * and downscales huge 12-48MP smartphone photos to crisp HD (max 1600px) so mobile RAM & IndexedDB stay fast.
+ */
+async function fileToDataUrl(file) {
+  const rawUrl = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
+
+  try {
+    const img = await loadImage(rawUrl);
+    const maxDim = 1600;
+    const sw = img.naturalWidth || img.width;
+    const sh = img.naturalHeight || img.height;
+    if (sw <= maxDim && sh <= maxDim) return rawUrl;
+
+    const scale = maxDim / Math.max(sw, sh);
+    const c = document.createElement('canvas');
+    c.width = Math.round(sw * scale);
+    c.height = Math.round(sh * scale);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.88);
+  } catch {
+    return rawUrl;
+  }
 }
 
 function formatMMSS(seconds) {
@@ -179,30 +201,46 @@ function updateCarpCareTimer() {
 }
 
 // ==================== SOLOSHOT CAMERA ENGINE ====================
+async function requestResilientCameraStream(facingMode) {
+  const attempts = [
+    { video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+    { video: { facingMode }, audio: false },
+    { video: true, audio: false },
+  ];
+  let lastErr = null;
+  for (const constraints of attempts) {
+    try {
+      return await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (err) {
+      lastErr = err;
+      if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+        throw err; // No point retrying if user/OS denied permission
+      }
+    }
+  }
+  throw lastErr || new Error('Camera unavailable');
+}
+
 async function startCamera() {
   stopCamera();
   $('camera-error-msg').classList.add('hidden');
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     $('camera-error-msg').textContent =
-      'Fotocamera non disponibile in questo contesto (serve HTTPS o localhost). Usa "Carica Foto da Galleria" per testare subito.';
+      'Fotocamera live non supportata in questo browser: usa "Scatta con Camera Telefono" o "Galleria / Google Foto" qui sopra.';
     $('camera-error-msg').classList.remove('hidden');
     return;
   }
 
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: state.facingMode },
-        width: { ideal: 1920 },
-        height: { ideal: 1080 },
-      },
-      audio: false,
-    });
+    const stream = await requestResilientCameraStream(state.facingMode);
 
     state.stream = stream;
     state.cameraActive = true;
     const video = $('camera-video');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.muted = true;
     video.srcObject = stream;
     video.classList.toggle('mirrored', state.facingMode === 'user');
     await video.play();
@@ -219,8 +257,14 @@ async function startCamera() {
       await ensureWhistleTrigger(true);
     }
   } catch (err) {
-    $('camera-error-msg').textContent =
-      `Accesso fotocamera non concesso (${err.name || 'errore'}). Puoi comunque caricare una foto dalla galleria.`;
+    const name = err?.name || 'errore';
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+      $('camera-error-msg').textContent =
+        'Permesso fotocamera bloccato dal telefono/browser. Abilita Fotocamera nelle impostazioni del browser (Safari/Chrome) per questo sito, oppure usa subito "Scatta con Camera Telefono".';
+    } else {
+      $('camera-error-msg').textContent =
+        `Fotocamera live non disponibile (${name}). Usa "Scatta con Camera Telefono" o "Galleria / Google Foto" qui sopra.`;
+    }
     $('camera-error-msg').classList.remove('hidden');
   }
 }
@@ -368,7 +412,7 @@ function startAnalysisLoop() {
 async function triggerSmartBurst() {
   if (state.capturing) return;
   if (!state.cameraActive) {
-    showToast('Attiva prima la fotocamera oppure carica una foto ricordo');
+    await startCamera();
     return;
   }
 
@@ -886,18 +930,31 @@ function init() {
     }
   });
 
-  // File upload inputs (all routes lead cleanly to ScaleID with full trophy photo preserved)
+  // File upload inputs (Gallery, Google Photos, or Native Camera fallback)
   const handleFileUpload = async (ev) => {
     const file = ev.target.files?.[0];
     if (!file) return;
     ev.target.value = '';
-    const dataUrl = await fileToDataUrl(file);
-    await loadPhotoIntoScaleId(dataUrl);
+    showToast('Caricamento foto ricordo in corso…');
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      await loadPhotoIntoScaleId(dataUrl);
+      showToast('Foto caricata! Regola il riquadro verde sulle squame.');
+    } catch {
+      showToast('Impossibile leggere questa immagine, riprova con un JPG/PNG');
+    }
   };
-  $('input-camera-upload').addEventListener('change', handleFileUpload);
-  $('input-quick-upload').addEventListener('change', handleFileUpload);
-  $('input-scaleid-upload').addEventListener('change', handleFileUpload);
-  $('input-scaleid-empty').addEventListener('change', handleFileUpload);
+  [
+    'input-camera-upload',
+    'input-native-camera',
+    'input-quick-upload',
+    'input-scaleid-upload',
+    'input-scaleid-empty',
+    'input-archive-upload',
+  ].forEach((id) => {
+    const el = $(id);
+    if (el) el.addEventListener('change', handleFileUpload);
+  });
 
   // ScaleID controls
   document.querySelectorAll('#seg-flank .seg-btn').forEach((btn) => {
