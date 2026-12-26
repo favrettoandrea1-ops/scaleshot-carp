@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#101512" />
+  <meta name="theme-color" content="#0f1411" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="description" content="ScaleShot: autoscatto hands-free Carp-Care (pescatore + carpa) e riconoscimento biometrico delle squame ScaleID 100% offline." />
@@ -22,29 +22,28 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
             <path d="M5 11V6h5M22 6h5v5M5 21v5h5M22 26h5v-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
             <path d="M8 16.5c3-4.2 9.5-4.5 14-1.5l4-2.5-1.2 4 1.2 3.8-4-2.3c-4.5 3-11 2.7-14-1.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
             <circle cx="17.5" cy="15.5" r="1.6" fill="currentColor"/>
           </svg>
         </span>
-        <div>
+        <div class="brand-copy">
           <h1 class="brand-title">ScaleShot</h1>
-          <span class="brand-sub">SoloShot + ScaleID · v2</span>
+          <span class="brand-sub">SoloShot · v3</span>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <button id="btn-voice-toggle" class="icon-pill active" type="button" title="Guida vocale italiana">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-voice-toggle" class="icon-pill active" type="button" aria-pressed="true" title="Guida vocale italiana">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
           </svg>
           <span>Voce</span>
         </button>
-        <button id="btn-night-vision" class="icon-pill" type="button" title="Modalità visione notturna (rosso antiriflesso)">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-night-vision" class="icon-pill" type="button" aria-pressed="false" title="Modalità visione notturna (rosso antiriflesso)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
           <span>Notte</span>
@@ -56,108 +55,124 @@
     <main class="main-content">
       <!-- ==================== TAB 1: SOLOSHOT CAMERA ==================== -->
       <section id="view-camera" class="view active" aria-label="SoloShot Camera">
-        <div class="camera-stage" id="camera-stage">
-          <video id="camera-video" playsinline autoplay muted></video>
-          <img id="camera-demo-bg" class="camera-demo-bg hidden" alt="Anteprima foto simulata" />
+        <div class="camera-stage is-idle" id="camera-stage">
+          <video id="camera-video" playsinline webkit-playsinline autoplay muted></video>
 
-          <!-- Trophy Framing Dual-Zone HUD (Angler + Carp) -->
-          <svg class="viewfinder-hud" viewBox="0 0 1000 562" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <!-- Outer safe margin -->
-            <rect x="28" y="24" width="944" height="514" rx="14" fill="none" stroke="rgba(239,236,228,0.22)" stroke-width="1.5" stroke-dasharray="10 10"/>
-            <!-- Corner brackets -->
-            <path d="M28 74V24h50M922 24h50v50M28 488v50h50M922 538h50v-50" fill="none" stroke="var(--hud-accent)" stroke-width="4" stroke-linecap="round"/>
+          <!-- Live Viewfinder Layer (shown only while camera stream is active — zero collision when idle) -->
+          <div id="live-hud-layer" class="live-hud-layer hidden">
+            <svg class="viewfinder-hud" viewBox="0 0 1000 562" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect x="28" y="24" width="944" height="514" rx="14" fill="none" stroke="rgba(239,236,228,0.22)" stroke-width="1.5" stroke-dasharray="10 10"/>
+              <path d="M28 74V24h50M922 24h50v50M28 488v50h50M922 538h50v-50" fill="none" stroke="var(--hud-accent)" stroke-width="4" stroke-linecap="round"/>
 
-            <!-- Zone 1: Angler Face / Headroom -->
-            <ellipse cx="500" cy="128" rx="92" ry="74" fill="none" stroke="rgba(239,236,228,0.42)" stroke-width="2" stroke-dasharray="7 7"/>
-            <text x="500" y="74" text-anchor="middle" fill="rgba(239,236,228,0.75)" font-family="JetBrains Mono, monospace" font-size="14" letter-spacing="1.5">VOLTO PESCATORE</text>
+              <!-- Zone 1: Angler Face / Headroom -->
+              <ellipse cx="500" cy="132" rx="88" ry="68" fill="none" stroke="rgba(239,236,228,0.48)" stroke-width="2" stroke-dasharray="7 7"/>
+              <text x="500" y="82" text-anchor="middle" fill="rgba(239,236,228,0.85)" font-family="JetBrains Mono, monospace" font-size="14" letter-spacing="1.4">VOLTO PESCATORE</text>
 
-            <!-- Zone 2: Full Carp (Head + Flank + Tail) -->
-            <rect x="115" y="220" width="770" height="275" rx="22" fill="none" stroke="var(--hud-accent)" stroke-width="2.4" stroke-opacity="0.78"/>
-            <text x="500" y="244" text-anchor="middle" fill="var(--hud-accent)" font-family="JetBrains Mono, monospace" font-size="14" letter-spacing="1.5">CARPA INTERA (TESTA + SQUAME + CODA)</text>
+              <!-- Zone 2: Full Carp (Head + Flank + Tail) -->
+              <rect x="112" y="226" width="776" height="266" rx="22" fill="none" stroke="var(--hud-accent)" stroke-width="2.4" stroke-opacity="0.82"/>
+              <text x="500" y="250" text-anchor="middle" fill="var(--hud-accent)" font-family="JetBrains Mono, monospace" font-size="14" letter-spacing="1.4">CARPA INTERA (TESTA · SQUAME · CODA)</text>
 
-            <!-- Center cross -->
-            <line x1="488" y1="358" x2="512" y2="358" stroke="rgba(239,236,228,0.45)" stroke-width="1.5"/>
-            <line x1="500" y1="346" x2="500" y2="370" stroke="rgba(239,236,228,0.45)" stroke-width="1.5"/>
-          </svg>
-
-          <!-- Top HUD Strip: Carp-Care Timer + Stability/Sharpness -->
-          <div class="hud-top">
-            <div id="carpcare-timer" class="carpcare-pill safe" title="Tempo pesce fuori dall'acqua">
-              <span class="pill-label">CARP-CARE</span>
-              <strong id="timer-digits" class="mono">00:00</strong>
-            </div>
-
-            <div class="hud-metrics">
-              <div class="metric-chip">
-                <span>STABILITÀ</span>
-                <strong id="metric-stability" class="mono">--%</strong>
-              </div>
-              <div class="metric-chip">
-                <span>NITIDEZZA</span>
-                <strong id="metric-sharpness" class="mono">--</strong>
-              </div>
-            </div>
-          </div>
-
-          <!-- Center Stability Lock Ring / Countdown -->
-          <div id="stability-lock-badge" class="stability-lock hidden">
-            <svg viewBox="0 0 80 80" width="72" height="72">
-              <circle cx="40" cy="40" r="34" fill="rgba(16,21,18,0.62)" stroke="rgba(239,236,228,0.2)" stroke-width="5"/>
-              <circle id="stability-ring-fg" cx="40" cy="40" r="34" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6" transform="rotate(-90 40 40)"/>
+              <line x1="488" y1="360" x2="512" y2="360" stroke="rgba(239,236,228,0.45)" stroke-width="1.5"/>
+              <line x1="500" y1="348" x2="500" y2="372" stroke="rgba(239,236,228,0.45)" stroke-width="1.5"/>
             </svg>
-            <span id="stability-lock-text" class="mono">FERMO</span>
+
+            <div class="hud-top">
+              <div id="carpcare-timer" class="carpcare-pill safe" title="Tempo pesce fuori dall'acqua">
+                <span class="pill-label">CARP-CARE</span>
+                <strong id="timer-digits" class="mono">00:00</strong>
+              </div>
+
+              <div class="hud-metrics">
+                <div class="metric-chip">
+                  <span>STABILITÀ</span>
+                  <strong id="metric-stability" class="mono">--%</strong>
+                </div>
+                <div class="metric-chip">
+                  <span>NITIDEZZA</span>
+                  <strong id="metric-sharpness" class="mono">--</strong>
+                </div>
+              </div>
+            </div>
+
+            <div id="stability-lock-badge" class="stability-lock hidden">
+              <svg viewBox="0 0 80 80" width="74" height="74" aria-hidden="true">
+                <circle cx="40" cy="40" r="34" fill="rgba(15,20,17,0.68)" stroke="rgba(239,236,228,0.22)" stroke-width="5"/>
+                <circle id="stability-ring-fg" cx="40" cy="40" r="34" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6" transform="rotate(-90 40 40)"/>
+              </svg>
+              <span id="stability-lock-text" class="mono">FERMO</span>
+            </div>
+
+            <div class="hud-bottom">
+              <div id="framing-status" class="framing-banner">
+                <span id="framing-dot" class="status-dot"></span>
+                <span id="framing-text">Posizionati con la carpa nel riquadro</span>
+              </div>
+              <div id="whistle-meter-wrap" class="whistle-meter hidden">
+                <span>FISCHIO</span>
+                <div class="whistle-bar"><div id="whistle-fill"></div></div>
+              </div>
+            </div>
           </div>
 
-          <!-- Camera Inactive / Permission Fallback Overlay -->
+          <!-- Clean Idle Launch Surface (zero clipping on 360px-390px mobile screens) -->
           <div id="camera-placeholder" class="camera-placeholder">
             <div class="placeholder-inner">
-              <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                <circle cx="12" cy="13" r="4"></circle>
-              </svg>
-              <h2>SoloShot — Foto Ricordo Hands-Free</h2>
-              <p>Inquadra <strong>sia te che tutta la carpa</strong> con fotocamera live, oppure carica direttamente da <strong>Galleria / Google Foto</strong>.</p>
-              <div class="placeholder-actions">
-                <button id="btn-start-camera" class="btn btn-primary" type="button">Attiva Fotocamera Live</button>
-                <label class="btn btn-secondary file-btn">
-                  Galleria / Google Foto
-                  <input id="input-camera-upload" type="file" accept="image/*" />
-                </label>
-                <label class="btn btn-ghost file-btn">
-                  Scatta con Camera Telefono
-                  <input id="input-native-camera" type="file" accept="image/*" capture="environment" />
-                </label>
+              <div class="placeholder-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
               </div>
-              <p id="camera-error-msg" class="error-inline hidden"></p>
-            </div>
-          </div>
+              <h2>SoloShot — Foto Ricordo</h2>
+              <p>Inquadra <strong>te e tutta la carpa</strong> hands-free, oppure importa direttamente da <strong>Galleria / Google Foto</strong>.</p>
 
-          <!-- Bottom Framing Status Banner -->
-          <div class="hud-bottom">
-            <div id="framing-status" class="framing-banner">
-              <span id="framing-dot" class="status-dot"></span>
-              <span id="framing-text">Attiva la fotocamera o carica da Galleria / Google Foto</span>
-            </div>
-            <div id="whistle-meter-wrap" class="whistle-meter hidden">
-              <span>FISCHIO</span>
-              <div class="whistle-bar"><div id="whistle-fill"></div></div>
+              <div class="launch-stack">
+                <button id="btn-start-camera" class="btn btn-primary btn-full" type="button">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <span>Attiva Fotocamera Live</span>
+                </button>
+
+                <div class="launch-row-2">
+                  <label class="btn btn-secondary file-btn">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                      <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                      <polyline points="21 15 16 10 5 21"></polyline>
+                    </svg>
+                    <span>Galleria / Foto</span>
+                    <input id="input-camera-upload" type="file" accept="image/*" />
+                  </label>
+
+                  <label class="btn btn-secondary file-btn">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+                      <circle cx="12" cy="13" r="3"></circle>
+                    </svg>
+                    <span>Camera Nativa</span>
+                    <input id="input-native-camera" type="file" accept="image/*" capture="environment" />
+                  </label>
+                </div>
+              </div>
+
+              <p id="camera-error-msg" class="error-inline hidden" role="alert"></p>
             </div>
           </div>
         </div>
 
-        <!-- Bankside Controls (Wet-Hands Friendly) -->
+        <!-- Bankside Controls (Thumb-First Wet-Hands Deck) -->
         <div class="controls-panel">
-          <!-- Trigger Mode Selector -->
           <div class="trigger-modes" role="group" aria-label="Modalità di scatto">
             <button class="mode-btn active" data-mode="auto" type="button">Auto-Stabilità</button>
-            <button class="mode-btn" data-mode="whistle" type="button">Fischio (Offline)</button>
+            <button class="mode-btn" data-mode="whistle" type="button">Fischio</button>
             <button class="mode-btn" data-mode="timer" type="button">Timer 5s</button>
           </div>
 
-          <!-- Main Shutter Row -->
           <div class="shutter-row">
-            <button id="btn-flip-camera" class="ctrl-circle" type="button" title="Cambia fotocamera (Frontale / Posteriore)">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button id="btn-flip-camera" class="ctrl-circle" type="button" aria-label="Cambia fotocamera" title="Frontale / Posteriore">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="23 4 23 10 17 10"></polyline>
                 <polyline points="1 20 1 14 7 14"></polyline>
                 <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
@@ -165,13 +180,13 @@
               <span>Cam</span>
             </button>
 
-            <button id="btn-shutter" class="shutter-btn" type="button" title="Avvia raffica Smart Burst (5 scatti)">
+            <button id="btn-shutter" class="shutter-btn" type="button" aria-label="Scatta raffica Smart Burst">
               <span class="shutter-core"></span>
               <span id="shutter-label" class="shutter-label">SCATTA</span>
             </button>
 
-            <button id="btn-soft-light" class="ctrl-circle" type="button" title="Luce morbida notturna / Torcia">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button id="btn-soft-light" class="ctrl-circle" type="button" aria-label="Luce morbida o torcia" title="Luce morbida / Torcia">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="5"></circle>
                 <line x1="12" y1="1" x2="12" y2="3"></line>
                 <line x1="12" y1="21" x2="12" y2="23"></line>
@@ -184,11 +199,23 @@
             </button>
           </div>
 
-          <!-- Secondary Bankside Actions -->
           <div class="quick-row">
-            <button id="btn-timer-toggle" class="btn btn-ghost" type="button">Avvia Timer Carp-Care</button>
+            <button id="btn-timer-toggle" class="btn btn-ghost" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="13" r="8"></circle>
+                <path d="M12 9v4l2 2"></path>
+                <path d="M9 2h6"></path>
+              </svg>
+              <span id="timer-btn-label">Timer Carp-Care</span>
+            </button>
+
             <label class="btn btn-secondary file-btn">
-              Galleria / Google Foto
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Importa Foto</span>
               <input id="input-quick-upload" type="file" accept="image/*" />
             </label>
           </div>
@@ -216,35 +243,40 @@
         <div class="section-head">
           <div>
             <h2>ScaleID — Riconoscimento Squame</h2>
-            <p class="muted">Conserva la <strong>foto ricordo intera (tu + carpa)</strong> e ritaglia solo il fianco del pesce per l'impronta biometrica.</p>
+            <p class="muted">La <strong>foto ricordo intera (tu + carpa)</strong> resta intatta; ritaglia solo il fianco del pesce per l'impronta.</p>
           </div>
           <label class="btn btn-primary btn-sm file-btn">
-            Galleria / Google Foto
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <span>Galleria / Foto</span>
             <input id="input-scaleid-upload" type="file" accept="image/*" />
           </label>
         </div>
 
-        <!-- Demo Quick-Test Banner -->
+        <!-- Demo Quick-Test Strip -->
         <div id="scaleid-demo-strip" class="demo-strip">
           <div class="demo-strip-text">
-            <strong>Test istantaneo Day vs Night:</strong> verifica il matching biometrico sulle 3 foto test integrate o carica le tue foto dalla galleria.
+            <strong>Test Day vs Night:</strong> verifica il matching biometrico sulle 3 foto test integrate o carica le tue dalla galleria.
           </div>
           <div class="demo-strip-actions">
-            <button id="btn-load-demo" class="btn btn-sm btn-secondary" type="button">Carica 2 Carpe Demo</button>
-            <button id="btn-test-recapture" class="btn btn-sm btn-primary" type="button">Testa Ricattura Notturna</button>
+            <button id="btn-load-demo" class="btn btn-sm btn-secondary" type="button">Carica 2 Demo</button>
+            <button id="btn-test-recapture" class="btn btn-sm btn-primary" type="button">Test Ricattura Notte</button>
           </div>
         </div>
 
         <!-- Step 1: Interactive Flank Cropper on Full Trophy Photo -->
         <div class="card cropper-card">
           <div class="card-bar">
-            <span class="step-tag">1. INQUADRA IL FIANCO CARPA</span>
+            <h3 class="card-title">Riquadro Fianco Carpa</h3>
             <div class="flank-toggles">
-              <div class="segmented" id="seg-flank">
+              <div class="segmented" id="seg-flank" role="group" aria-label="Lato del fianco">
                 <button type="button" class="seg-btn active" data-val="left">Fianco SX</button>
                 <button type="button" class="seg-btn" data-val="right">Fianco DX</button>
               </div>
-              <button id="btn-flip-head" class="btn btn-sm btn-ghost" type="button" title="Specchia orizzontalmente se la testa della carpa guarda a destra">
+              <button id="btn-flip-head" class="btn btn-sm btn-ghost" type="button" title="Specchia se la testa della carpa guarda a destra">
                 Testa: SX ⇄
               </button>
             </div>
@@ -252,9 +284,9 @@
 
           <div id="cropper-container" class="cropper-container">
             <div id="cropper-empty" class="cropper-empty">
-              <p>Scatta una foto ricordo in <strong>SoloShot</strong> oppure carica una foto di carpa dalla <strong>Galleria / Google Foto</strong> per analizzarne le squame.</p>
+              <p>Scatta in <strong>SoloShot</strong> oppure scegli una tua foto ricordo dalla <strong>Galleria / Google Foto</strong>.</p>
               <label class="btn btn-primary file-btn">
-                Scegli da Galleria / Google Foto
+                <span>Scegli da Galleria / Google Foto</span>
                 <input id="input-scaleid-empty" type="file" accept="image/*" />
               </label>
             </div>
@@ -262,21 +294,20 @@
           </div>
 
           <div class="cropper-footer">
-            <span class="muted small">Trascina il riquadro verde sul corpo della carpa (escludi mani e sfondo). La foto ricordo originale resta intatta.</span>
-            <button id="btn-run-scaleid" class="btn btn-primary" type="button" disabled>Analizza Squame (ScaleID)</button>
+            <span class="muted small">Trascina il riquadro verde sulle squame (escludi mani e sfondo).</span>
+            <button id="btn-run-scaleid" class="btn btn-primary" type="button" disabled>Analizza Squame</button>
           </div>
         </div>
 
         <!-- Step 2: Biometric Results & Visual Match Verifier -->
         <div id="scaleid-results" class="card results-card hidden">
           <div class="card-bar">
-            <span class="step-tag">2. RISULTATO BIOMETRICO</span>
+            <h3 class="card-title">Corrispondenze Biometriche</h3>
             <span id="sig-meta" class="mono small muted"></span>
           </div>
 
           <div id="match-list" class="match-list"></div>
 
-          <!-- Visual Keypoint Verification Canvas -->
           <div id="verify-box" class="verify-box hidden">
             <div class="verify-head">
               <div>
@@ -287,21 +318,21 @@
             </div>
             <canvas id="verify-canvas" class="verify-canvas"></canvas>
             <div id="blink-container" class="blink-container hidden">
-              <img id="blink-img-a" alt="Nuova cattura" />
-              <img id="blink-img-b" class="blink-overlay" alt="Archivio" />
+              <img id="blink-img-a" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Nuova cattura" />
+              <img id="blink-img-b" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="blink-overlay" alt="Archivio" />
               <div class="blink-slider-row">
                 <span>Nuova</span>
-                <input id="blink-range" type="range" min="0" max="100" value="50" />
+                <input id="blink-range" type="range" min="0" max="100" value="50" aria-label="Sovrapposizione confronto" />
                 <span>Archivio</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Step 3: Save Catch Form (Recapture or New Carp) -->
+        <!-- Step 3: Save Catch Form -->
         <div id="save-catch-card" class="card save-card hidden">
           <div class="card-bar">
-            <span class="step-tag">3. SALVA NELLO STORICO (FOTO INTERA + IMPRONTA)</span>
+            <h3 class="card-title">Salva nello Storico</h3>
             <span id="save-mode-badge" class="badge badge-new">Nuovo Esemplare</span>
           </div>
 
@@ -336,7 +367,7 @@
               </label>
 
               <label class="field">
-                <span>Lago / Acqua (privato sul telefono)</span>
+                <span>Lago / Acqua (privato)</span>
                 <input id="field-lake" type="text" placeholder="es. Cava Nord — Posta 3" />
               </label>
 
@@ -352,7 +383,7 @@
             </label>
 
             <div class="form-actions">
-              <button id="btn-unlink-carp" class="btn btn-ghost hidden" type="button">Salva invece come Nuova Carpa</button>
+              <button id="btn-unlink-carp" class="btn btn-ghost hidden" type="button">Salva come Nuova Carpa</button>
               <button id="btn-download-current-trophy" class="btn btn-secondary" type="button">Scarica Foto Ricordo</button>
               <button type="submit" class="btn btn-primary">Salva nello Storico Offline</button>
             </div>
@@ -365,22 +396,21 @@
         <div class="section-head">
           <div>
             <h2>Il Tuo Archivio Carpe</h2>
-            <p class="muted">100% locale sul dispositivo · Foto ricordo complete + curve di crescita.</p>
+            <p class="muted">100% locale sul telefono · Foto ricordo intere e curve di crescita.</p>
           </div>
           <div class="archive-tools">
             <label class="btn btn-sm btn-primary file-btn">
-              + Foto Galleria
+              <span>+ Foto Galleria</span>
               <input id="input-archive-upload" type="file" accept="image/*" />
             </label>
             <button id="btn-export-backup" class="btn btn-sm btn-secondary" type="button">Esporta</button>
             <label class="btn btn-sm btn-ghost file-btn">
-              Importa
+              <span>Importa</span>
               <input id="input-import-backup" type="file" accept="application/json" />
             </label>
           </div>
         </div>
 
-        <!-- Compact Summary Bar -->
         <div class="stats-strip">
           <div class="stat-item">
             <span class="stat-label">Esemplari unici</span>
@@ -402,10 +432,10 @@
 
         <div id="archive-empty" class="card empty-archive">
           <h3>Nessuna carpa ancora salvata</h3>
-          <p class="muted">Scatta una foto ricordo con <strong>SoloShot</strong>, analizza una tua vecchia foto in <strong>ScaleID</strong>, oppure carica i dati demo per provare subito il riconoscimento giorno/notte.</p>
+          <p class="muted">Scatta con <strong>SoloShot</strong>, importa una foto dalla <strong>Galleria / Google Foto</strong>, oppure carica i 2 esemplari demo per testare il riconoscimento giorno/notte.</p>
           <div class="placeholder-actions">
             <button id="btn-archive-load-demo" class="btn btn-primary" type="button">Carica 2 Carpe Demo</button>
-            <button id="btn-goto-camera" class="btn btn-secondary" type="button">Apri SoloShot Camera</button>
+            <button id="btn-goto-camera" class="btn btn-secondary" type="button">Apri SoloShot</button>
           </div>
         </div>
 
@@ -416,7 +446,7 @@
     <!-- Bottom Mobile Navigation -->
     <nav class="bottom-nav" aria-label="Navigazione principale">
       <button class="nav-btn active" data-tab="camera" type="button">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
           <circle cx="12" cy="13" r="4"></circle>
         </svg>
@@ -424,7 +454,7 @@
       </button>
 
       <button class="nav-btn" data-tab="scaleid" type="button">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path>
           <circle cx="9" cy="12" r="2"></circle>
           <circle cx="15" cy="10" r="2"></circle>
@@ -434,7 +464,7 @@
       </button>
 
       <button class="nav-btn" data-tab="archive" type="button">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
         </svg>

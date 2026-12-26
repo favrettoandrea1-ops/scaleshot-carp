@@ -146,14 +146,18 @@ function switchTab(tab) {
 function toggleVoice() {
   state.voiceEnabled = !state.voiceEnabled;
   voice.enabled = state.voiceEnabled;
-  $('btn-voice-toggle').classList.toggle('active', state.voiceEnabled);
+  const btn = $('btn-voice-toggle');
+  btn.classList.toggle('active', state.voiceEnabled);
+  btn.setAttribute('aria-pressed', String(state.voiceEnabled));
   showToast(state.voiceEnabled ? 'Guida vocale attiva' : 'Guida vocale disattivata');
 }
 
 function toggleNightVision() {
   state.nightVision = !state.nightVision;
   document.body.classList.toggle('night-vision', state.nightVision);
-  $('btn-night-vision').classList.toggle('active', state.nightVision);
+  const btn = $('btn-night-vision');
+  btn.classList.toggle('active', state.nightVision);
+  btn.setAttribute('aria-pressed', String(state.nightVision));
   showToast(state.nightVision ? 'Modalità Notte attiva (rosso antiriflesso)' : 'Modalità Giorno attiva');
 }
 
@@ -163,7 +167,8 @@ function startCarpCareTimer() {
   state.timerRunning = true;
   state.timerStartMs = Date.now();
   state.lastSpokenMilestone = 0;
-  $('btn-timer-toggle').textContent = 'Azzera Timer Carp-Care';
+  const lbl = $('timer-btn-label');
+  if (lbl) lbl.textContent = 'Azzera Timer';
   updateCarpCareTimer();
   state.timerInterval = setInterval(updateCarpCareTimer, 500);
 }
@@ -174,12 +179,18 @@ function stopCarpCareTimer() {
   state.timerInterval = null;
   $('timer-digits').textContent = '00:00';
   $('carpcare-timer').className = 'carpcare-pill safe';
-  $('btn-timer-toggle').textContent = 'Avvia Timer Carp-Care';
+  const lbl = $('timer-btn-label');
+  if (lbl) lbl.textContent = 'Timer Carp-Care';
 }
 
 function updateCarpCareTimer() {
   const elapsedSec = Math.floor((Date.now() - state.timerStartMs) / 1000);
-  $('timer-digits').textContent = formatMMSS(elapsedSec);
+  const formatted = formatMMSS(elapsedSec);
+  $('timer-digits').textContent = formatted;
+  const lbl = $('timer-btn-label');
+  if (lbl && !state.cameraActive) {
+    lbl.textContent = `Carp-Care ${formatted}`;
+  }
   const pill = $('carpcare-timer');
 
   if (elapsedSec >= 75) {
@@ -214,7 +225,7 @@ async function requestResilientCameraStream(facingMode) {
     } catch (err) {
       lastErr = err;
       if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
-        throw err; // No point retrying if user/OS denied permission
+        throw err;
       }
     }
   }
@@ -227,7 +238,7 @@ async function startCamera() {
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     $('camera-error-msg').textContent =
-      'Fotocamera live non supportata in questo browser: usa "Scatta con Camera Telefono" o "Galleria / Google Foto" qui sopra.';
+      'Fotocamera live non supportata in questo browser: usa "Camera Nativa" o "Galleria / Foto" qui sopra.';
     $('camera-error-msg').classList.remove('hidden');
     return;
   }
@@ -245,8 +256,11 @@ async function startCamera() {
     video.classList.toggle('mirrored', state.facingMode === 'user');
     await video.play();
 
+    const stage = $('camera-stage');
+    stage.classList.remove('is-idle');
+    stage.classList.add('is-live');
     $('camera-placeholder').classList.add('hidden');
-    $('camera-demo-bg').classList.add('hidden');
+    $('live-hud-layer').classList.remove('hidden');
     analyzer.reset();
     startCarpCareTimer();
 
@@ -260,10 +274,10 @@ async function startCamera() {
     const name = err?.name || 'errore';
     if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
       $('camera-error-msg').textContent =
-        'Permesso fotocamera bloccato dal telefono/browser. Abilita Fotocamera nelle impostazioni del browser (Safari/Chrome) per questo sito, oppure usa subito "Scatta con Camera Telefono".';
+        'Permesso fotocamera bloccato dal telefono/browser. Abilita Fotocamera nelle impostazioni del browser per questo sito, oppure usa subito "Camera Nativa".';
     } else {
       $('camera-error-msg').textContent =
-        `Fotocamera live non disponibile (${name}). Usa "Scatta con Camera Telefono" o "Galleria / Google Foto" qui sopra.`;
+        `Fotocamera live non disponibile (${name}). Usa "Camera Nativa" o "Galleria / Foto" qui sopra.`;
     }
     $('camera-error-msg').classList.remove('hidden');
   }
@@ -277,6 +291,13 @@ function stopCamera() {
     state.stream = null;
   }
   state.cameraActive = false;
+  const stage = $('camera-stage');
+  if (stage) {
+    stage.classList.remove('is-live');
+    stage.classList.add('is-idle');
+  }
+  $('live-hud-layer')?.classList.add('hidden');
+  $('camera-placeholder')?.classList.remove('hidden');
   ensureWhistleTrigger(false);
 }
 
