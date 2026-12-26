@@ -1,0 +1,20 @@
+{
+  "name": "ScaleShot — SoloShot & ScaleID Carpfishing",
+  "short_name": "ScaleShot",
+  "description": "Autoscatto AI hands-free Carp-Care per carpfishing in solitaria e riconoscimento biometrico delle squame (ScaleID) 100% offline.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1310",
+  "theme_color": "#0e1310",
+  "lang": "it",
+  "categories": ["sports", "photography", "utilities"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
