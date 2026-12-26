@@ -1,6 +1,6 @@
 /**
  * Real photo demo dataset (2 distinct mirror carps in archive + 1 night recapture photo of Carp A)
- * so the angler can test Day-vs-Night biometric ScaleID immediately before uploading their own photos.
+ * including realistic barometric pressure, wind direction, temperature, and Windy deep-links.
  */
 
 import reginaDayUrl from '../assets/carp_regina_day.jpg';
@@ -47,6 +47,7 @@ export async function seedDemoArchive() {
       {
         id: `cap_demo_regina_${Date.now()}`,
         date: '2025-05-14',
+        time: '06:35',
         weightKg: 17.6,
         flank: 'left',
         lake: 'Lago Verde — Posta 4 (Demo)',
@@ -54,6 +55,25 @@ export async function seedDemoArchive() {
         notes: 'Cattura di mattina, acqua 16°C',
         photoUrl: DEMO_PHOTOS.reginaDay.url,
         signature: sig,
+        weather: {
+          lat: 45.4642,
+          lon: 10.6194,
+          date: '2025-05-14',
+          time: '06:35',
+          tempC: 15.8,
+          pressureHpa: 1012,
+          pressureTrend: 'in calo',
+          pressureArrow: '↓',
+          windKmh: 11,
+          gustsKmh: 19,
+          windDeg: 225,
+          windCode: 'SO',
+          windName: 'Libeccio (SO)',
+          windArrow: '↗',
+          condition: 'Parzialmente nuvoloso',
+          windyUrl: 'https://www.windy.com/45.4642/10.6194?wind,45.4642,10.6194,12',
+          source: 'Open-Meteo Storico (ECMWF)',
+        },
       }
     );
     added++;
@@ -72,6 +92,7 @@ export async function seedDemoArchive() {
       {
         id: `cap_demo_lineare_${Date.now()}`,
         date: '2025-09-22',
+        time: '17:15',
         weightKg: 14.2,
         flank: 'left',
         lake: 'Lago Verde — Posta 7 (Demo)',
@@ -79,6 +100,25 @@ export async function seedDemoArchive() {
         notes: 'Giornata nuvolosa, vento leggero',
         photoUrl: DEMO_PHOTOS.lineareDay.url,
         signature: sig,
+        weather: {
+          lat: 45.4642,
+          lon: 10.6194,
+          date: '2025-09-22',
+          time: '17:15',
+          tempC: 19.4,
+          pressureHpa: 1018,
+          pressureTrend: 'stabile',
+          pressureArrow: '→',
+          windKmh: 8,
+          gustsKmh: 14,
+          windDeg: 135,
+          windCode: 'SE',
+          windName: 'Scirocco (SE)',
+          windArrow: '↖',
+          condition: 'Coperto',
+          windyUrl: 'https://www.windy.com/45.4642/10.6194?wind,45.4642,10.6194,12',
+          source: 'Open-Meteo Storico (ECMWF)',
+        },
       }
     );
     added++;

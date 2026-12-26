@@ -30,7 +30,7 @@
         </span>
         <div class="brand-copy">
           <h1 class="brand-title">ScaleShot</h1>
-          <span class="brand-sub">SoloShot · v3</span>
+          <span class="brand-sub">SoloShot · v4</span>
         </div>
       </div>
 
@@ -124,7 +124,7 @@
                 </svg>
               </div>
               <h2>SoloShot — Foto Ricordo</h2>
-              <p>Inquadra <strong>te e tutta la carpa</strong> hands-free, oppure importa direttamente da <strong>Galleria / Google Foto</strong>.</p>
+              <p>Inquadra <strong>te e tutta la carpa</strong> hands-free con raffica anti-codata e meteo automatico, oppure importa da <strong>Galleria / Google Foto</strong>.</p>
 
               <div class="launch-stack">
                 <button id="btn-start-camera" class="btn btn-primary btn-full" type="button">
@@ -167,7 +167,27 @@
           <div class="trigger-modes" role="group" aria-label="Modalità di scatto">
             <button class="mode-btn active" data-mode="auto" type="button">Auto-Stabilità</button>
             <button class="mode-btn" data-mode="whistle" type="button">Fischio</button>
-            <button class="mode-btn" data-mode="timer" type="button">Timer 5s</button>
+            <button class="mode-btn" data-mode="timer" type="button">Timer</button>
+          </div>
+
+          <!-- Prolonged Burst & Prep Timer Tuning (designed for real moving carp) -->
+          <div class="timing-row">
+            <div class="timing-group">
+              <span class="timing-label">Attesa</span>
+              <div class="mini-seg" id="seg-prep-sec" role="group" aria-label="Secondi di attesa prima dello scatto">
+                <button type="button" class="mini-btn active" data-sec="10">10s</button>
+                <button type="button" class="mini-btn" data-sec="15">15s</button>
+                <button type="button" class="mini-btn" data-sec="20">20s</button>
+              </div>
+            </div>
+            <div class="timing-group">
+              <span class="timing-label">Raffica</span>
+              <div class="mini-seg" id="seg-burst-cfg" role="group" aria-label="Durata e numero foto della raffica">
+                <button type="button" class="mini-btn" data-count="6" data-ms="500">3s · 6</button>
+                <button type="button" class="mini-btn active" data-count="10" data-ms="500">5s · 10</button>
+                <button type="button" class="mini-btn" data-count="14" data-ms="500">7s · 14</button>
+              </div>
+            </div>
           </div>
 
           <div class="shutter-row">
@@ -336,6 +356,34 @@
             <span id="save-mode-badge" class="badge badge-new">Nuovo Esemplare</span>
           </div>
 
+          <!-- Automatic Meteo, Pressure, Wind Direction & Windy Integration -->
+          <div id="weather-box" class="weather-box">
+            <div class="weather-head">
+              <div>
+                <strong class="weather-title">Meteo, Pressione &amp; Vento alla Cattura</strong>
+                <span id="weather-subtitle" class="small muted">Rilevamento automatico GPS / EXIF (100% privato sul telefono)</span>
+              </div>
+              <div class="weather-actions">
+                <button id="btn-fetch-weather" class="btn btn-sm btn-secondary" type="button">Aggiorna Meteo</button>
+                <a id="link-open-windy" class="btn btn-sm btn-ghost hidden" href="https://www.windy.com/" target="_blank" rel="noopener noreferrer">Windy ↗</a>
+              </div>
+            </div>
+            <div id="weather-metrics" class="weather-metrics hidden">
+              <div class="w-pill">
+                <span>Pressione</span>
+                <strong id="w-pressure" class="mono">-- hPa</strong>
+              </div>
+              <div class="w-pill">
+                <span>Vento</span>
+                <strong id="w-wind" class="mono">--</strong>
+              </div>
+              <div class="w-pill">
+                <span>Temp / Cielo</span>
+                <strong id="w-temp">--</strong>
+              </div>
+            </div>
+          </div>
+
           <form id="save-catch-form" class="catch-form">
             <input type="hidden" id="field-linked-carp-id" value="" />
 
@@ -367,6 +415,11 @@
               </label>
 
               <label class="field">
+                <span>Ora Cattura</span>
+                <input id="field-time" type="time" />
+              </label>
+
+              <label class="field">
                 <span>Lago / Acqua (privato)</span>
                 <input id="field-lake" type="text" placeholder="es. Cava Nord — Posta 3" />
               </label>
@@ -375,12 +428,12 @@
                 <span>Esca / Rig (opzionale)</span>
                 <input id="field-bait" type="text" placeholder="es. Krill 20mm + Pop-up" />
               </label>
-            </div>
 
-            <label class="field">
-              <span>Note (ferite, meteo, orario)</span>
-              <input id="field-notes" type="text" placeholder="es. Bocca sana, ore 03:20, vento da Sud" />
-            </label>
+              <label class="field">
+                <span>Note (ferite, fondale, spot)</span>
+                <input id="field-notes" type="text" placeholder="es. Bocca sana, 4m su ghiaia" />
+              </label>
+            </div>
 
             <div class="form-actions">
               <button id="btn-unlink-carp" class="btn btn-ghost hidden" type="button">Salva come Nuova Carpa</button>

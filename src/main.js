@@ -1,6 +1,8 @@
 import './styles.css';
 import { CameraAnalyzer, captureSmartBurst } from './engine/cameraEngine.js';
 import { AcousticTrigger, VoiceDirector } from './engine/voiceDirector.js';
+import { readImageExif } from './engine/exifReader.js';
+import { buildWindyUrl, fetchCatchWeather, getCurrentPosition } from './engine/weatherService.js';
 import {
   compareScaleSignatures,
   extractScaleSignature,
@@ -27,8 +29,11 @@ const state = {
 
   // Camera state
   cameraActive: false,
-  facingMode: 'user', // default front-cam for solo self-take with visual alignment, switchable to rear
+  facingMode: 'user',
   triggerMode: 'auto', // 'auto' | 'whistle' | 'timer'
+  prepSeconds: 10, // 10s / 15s / 20s preparation countdown for moving carp
+  burstCount: 10, // 6 / 10 / 14 shots spread across 3s / 5s / 7s
+  burstIntervalMs: 500,
   softLightOn: false,
   capturing: false,
   stream: null,
@@ -45,6 +50,8 @@ const state = {
   // Burst review
   burstFrames: [],
   selectedBurstIdx: 0,
+  lastBurstWeather: null,
+  lastBurstTime: null,
 
   // ScaleID state
   currentTrophyDataUrl: null,
@@ -52,6 +59,8 @@ const state = {
   currentFlank: 'left',
   flipHeadRight: false,
   currentSignature: null,
+  currentWeather: null,
+  currentCoords: null,
   lastMatches: [],
   selectedMatchIdx: 0,
   blinkMode: false,
@@ -262,9 +271,11 @@ async function startCamera() {
     $('camera-placeholder').classList.add('hidden');
     $('live-hud-layer').classList.remove('hidden');
     analyzer.reset();
+    // 6s grace delay so Auto-Stabilità lets you walk calmly from tripod to mat
+    state.autoCooldownUntil = Date.now() + 6000;
     startCarpCareTimer();
 
-    voice.speak('Fotocamera pronta. Posizionati con la carpa nel riquadro.', { force: true });
+    voice.speak('Fotocamera pronta. Posizionati con calma con la carpa nel riquadro.', { force: true });
     startAnalysisLoop();
 
     if (state.triggerMode === 'whistle') {
@@ -400,16 +411,16 @@ function startAnalysisLoop() {
 
         // Auto-Stability Hands-Free Shutter Logic
         if (state.triggerMode === 'auto' && Date.now() > state.autoCooldownUntil) {
-          const isReady = res.framingCode === 'ok' && res.stability >= 84 && res.sharpness >= 22;
+          const isReady = res.framingCode === 'ok' && res.stability >= 82 && res.sharpness >= 20;
           if (isReady) {
             if (!state.stableSince) state.stableSince = Date.now();
             const heldMs = Date.now() - state.stableSince;
-            const pct = Math.min(1, heldMs / 750);
+            const pct = Math.min(1, heldMs / 900);
             $('stability-lock-badge').classList.remove('hidden');
             $('stability-ring-fg').style.strokeDashoffset = String(ringCircumference * (1 - pct));
-            $('stability-lock-text').textContent = pct >= 0.9 ? 'SCATTO' : 'FERMO';
+            $('stability-lock-text').textContent = pct >= 0.9 ? 'RAFFICA' : 'FERMO';
 
-            if (heldMs >= 750) {
+            if (heldMs >= 900) {
               state.stableSince = 0;
               $('stability-lock-badge').classList.add('hidden');
               triggerSmartBurst();
@@ -441,21 +452,35 @@ async function triggerSmartBurst() {
   const shutterBtn = $('btn-shutter');
   shutterBtn.classList.add('capturing');
 
+  // Start capturing GPS + live weather silently in parallel while photographing
+  const now = new Date();
+  const nowDate = now.toISOString().slice(0, 10);
+  const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  state.lastBurstTime = nowTime;
+  state.lastBurstWeather = null;
+  const weatherPromise = getCurrentPosition(6000)
+    .then((pos) => (pos ? fetchCatchWeather({ lat: pos.lat, lon: pos.lon, date: nowDate, time: nowTime }) : null))
+    .catch(() => null);
+
   if (state.triggerMode === 'timer') {
-    for (let s = 5; s >= 1; s--) {
+    const prep = state.prepSeconds;
+    for (let s = prep; s >= 1; s--) {
       $('shutter-label').textContent = `${s}s`;
-      if (s === 5) voice.speak('5 secondi, mettiti in posa con la carpa', { force: true });
-      if (s === 2) voice.speak('Fermo', { force: true });
+      if (s === prep) voice.speak(`${prep} secondi, prendi con calma la carpa`, { force: true });
+      else if (s === 5) voice.speak('5 secondi', { force: true });
+      else if (s === 3) voice.speak('3, 2, 1, tieni la carpa!', { force: true });
       await new Promise((r) => setTimeout(r, 1000));
     }
   } else {
-    voice.speak('Fermo, scatto!', { force: true });
+    const durSec = Math.round((state.burstCount * state.burstIntervalMs) / 1000);
+    voice.speak(`Inizio raffica ${durSec} secondi, tieni bene la carpa!`, { force: true });
   }
 
-  $('shutter-label').textContent = '1/5';
+  const totalShots = state.burstCount;
+  $('shutter-label').textContent = `1/${totalShots}`;
   const frames = await captureSmartBurst($('camera-video'), {
-    count: 5,
-    intervalMs: 170,
+    count: totalShots,
+    intervalMs: state.burstIntervalMs,
     mirror: state.facingMode === 'user',
     onFrame: (idx, total) => {
       $('shutter-label').textContent = `${idx}/${total}`;
@@ -463,14 +488,19 @@ async function triggerSmartBurst() {
     },
   });
 
-  state.burstFrames = frames.slice(0, 3); // Keep Top 3 sharpest
+  state.lastBurstWeather = await Promise.race([
+    weatherPromise,
+    new Promise((r) => setTimeout(() => r(null), 900)),
+  ]);
+
+  state.burstFrames = frames.slice(0, 3); // Keep Top 3 sharpest across the prolonged burst
   state.selectedBurstIdx = 0;
   state.capturing = false;
-  state.autoCooldownUntil = Date.now() + 7000;
+  state.autoCooldownUntil = Date.now() + 9000;
   shutterBtn.classList.remove('capturing');
   $('shutter-label').textContent = 'SCATTA';
 
-  voice.speak('Fatto! 3 scatti nitidi salvati. Rilascia la carpa in acqua!', { force: true });
+  voice.speak('Fatto! 3 scatti nitidi scelti dalla raffica. Rilascia la carpa in acqua!', { force: true });
   renderBurstDrawer();
 }
 
@@ -500,8 +530,94 @@ function renderBurstDrawer() {
   $('burst-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+// ==================== WEATHER & WINDY HELPERS ====================
+function renderWeatherBox(weather, statusMsg) {
+  const sub = $('weather-subtitle');
+  const metrics = $('weather-metrics');
+  const windyLink = $('link-open-windy');
+
+  if (weather) {
+    const pText = weather.pressureHpa
+      ? `${weather.pressureHpa} hPa ${weather.pressureArrow || ''} ${weather.pressureTrend || ''}`.trim()
+      : '-- hPa';
+    const wText = weather.windKmh != null
+      ? `${weather.windArrow || ''} ${weather.windCode} ${weather.windKmh} km/h${weather.gustsKmh ? ` (raff. ${weather.gustsKmh})` : ''}`
+      : '--';
+    const tText = `${weather.tempC != null ? `${weather.tempC}°C` : '--'} · ${weather.condition || ''}`;
+
+    $('w-pressure').textContent = pText;
+    $('w-wind').textContent = wText;
+    $('w-temp').textContent = tText;
+    sub.textContent = `${weather.date} ${weather.time || ''} · ${weather.source || 'ECMWF'}`;
+    metrics.classList.remove('hidden');
+
+    if (weather.windyUrl || (Number.isFinite(weather.lat) && Number.isFinite(weather.lon))) {
+      windyLink.href = weather.windyUrl || buildWindyUrl(weather.lat, weather.lon);
+      windyLink.classList.remove('hidden');
+    } else {
+      windyLink.classList.add('hidden');
+    }
+  } else {
+    metrics.classList.add('hidden');
+    if (state.currentCoords) {
+      windyLink.href = buildWindyUrl(state.currentCoords.lat, state.currentCoords.lon);
+      windyLink.classList.remove('hidden');
+    } else {
+      windyLink.classList.add('hidden');
+    }
+    sub.textContent = statusMsg || 'Premi "Aggiorna Meteo" per rilevare pressione, vento e link Windy sulla posizione attuale.';
+  }
+}
+
+async function refreshWeatherForCurrentCatch({ silent = false } = {}) {
+  const btn = $('btn-fetch-weather');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Rilevo…';
+  }
+
+  try {
+    let coords = state.currentCoords;
+    if (!coords) {
+      coords = await getCurrentPosition(7000);
+      if (coords) state.currentCoords = coords;
+    }
+
+    if (!coords) {
+      renderWeatherBox(
+        null,
+        'Posizione GPS non disponibile (o negata). Attiva il GPS sul telefono per pressione, vento e Windy.'
+      );
+      if (!silent) showToast('Attiva il GPS per rilevare pressione e direzione del vento');
+      return null;
+    }
+
+    const date = $('field-date').value || new Date().toISOString().slice(0, 10);
+    const time = $('field-time').value || `${String(new Date().getHours()).padStart(2, '0')}:00`;
+    const weather = await fetchCatchWeather({ lat: coords.lat, lon: coords.lon, date, time });
+    state.currentWeather = weather;
+    renderWeatherBox(weather);
+    if (!silent && weather) {
+      showToast(`Meteo rilevato: ${weather.pressureHpa} hPa ${weather.pressureArrow}, vento ${weather.windCode} ${weather.windKmh} km/h`);
+    }
+    return weather;
+  } catch {
+    renderWeatherBox(
+      null,
+      'Offline o meteo non raggiungibile ora — le coordinate sono salvate, potrai aggiornare appena torna campo.'
+    );
+    if (!silent) showToast('Sei offline: impossibile scaricare il meteo ora');
+    return null;
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Aggiorna Meteo';
+    }
+  }
+}
+
 // ==================== SCALEID WORKFLOW ====================
-async function loadPhotoIntoScaleId(dataUrl, { roi, flank = 'left', autoAnalyze = false, prefill } = {}) {
+async function loadPhotoIntoScaleId(dataUrl, { roi, flank = 'left', autoAnalyze = false, prefill, exif, weather } = {}) {
   try {
     const img = await loadImage(dataUrl);
     state.currentTrophyDataUrl = dataUrl;
@@ -509,6 +625,13 @@ async function loadPhotoIntoScaleId(dataUrl, { roi, flank = 'left', autoAnalyze 
     state.currentFlank = flank;
     state.flipHeadRight = false;
     state.currentSignature = null;
+    state.currentWeather = weather || prefill?.weather || null;
+    state.currentCoords =
+      Number.isFinite(exif?.lat) && Number.isFinite(exif?.lon)
+        ? { lat: exif.lat, lon: exif.lon }
+        : Number.isFinite(state.currentWeather?.lat) && Number.isFinite(state.currentWeather?.lon)
+          ? { lat: state.currentWeather.lat, lon: state.currentWeather.lon }
+          : null;
 
     // Sync flank buttons
     document.querySelectorAll('#seg-flank .seg-btn').forEach((btn) => {
@@ -525,15 +648,30 @@ async function loadPhotoIntoScaleId(dataUrl, { roi, flank = 'left', autoAnalyze 
     cropper.setImage(img, roi);
     switchTab('scaleid');
 
-    // Reset form defaults
+    const now = new Date();
+    const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    // Reset form defaults (prioritize EXIF original date/time when available!)
     $('field-linked-carp-id').value = '';
-    $('field-date').value = prefill?.date || new Date().toISOString().slice(0, 10);
+    $('field-date').value = exif?.date || prefill?.date || now.toISOString().slice(0, 10);
+    $('field-time').value = exif?.time || prefill?.time || nowTime;
     $('field-weight').value = prefill?.weightKg || '';
     $('field-lake').value = prefill?.lake || '';
     $('field-bait').value = prefill?.bait || '';
     $('field-notes').value = prefill?.notes || '';
     $('field-name').value = prefill?.name || '';
     setSaveModeNew();
+
+    if (state.currentWeather) {
+      renderWeatherBox(state.currentWeather);
+    } else if (state.currentCoords) {
+      renderWeatherBox(null, 'GPS letto dai metadati della foto — scarico meteo storico…');
+      refreshWeatherForCurrentCatch({ silent: true });
+    } else {
+      renderWeatherBox(null);
+      // Try automatic live GPS weather fetch quietly in background
+      refreshWeatherForCurrentCatch({ silent: true });
+    }
 
     if (autoAnalyze) {
       await runScaleIdAnalysis();
@@ -564,7 +702,6 @@ async function runScaleIdAnalysis() {
 
     const candidates = [];
     for (const carp of carps) {
-      // Prioritize same flank signatures, fall back to opposite flank only if empty
       const sameFlankSigs = carp.signatures?.[state.currentFlank] || [];
       let bestMatch = null;
       let bestRefSig = null;
@@ -598,7 +735,6 @@ async function runScaleIdAnalysis() {
     $('scaleid-results').classList.remove('hidden');
     $('save-catch-card').classList.remove('hidden');
 
-    // Auto-preselect top candidate if strong match
     if (candidates[0] && candidates[0].score >= 70) {
       linkFormToCarp(candidates[0].carp);
       showToast(`Probabile ricattura: ${candidates[0].carp.name} (${candidates[0].score}%)`);
@@ -609,7 +745,7 @@ async function runScaleIdAnalysis() {
     $('scaleid-results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Analizza Squame (ScaleID)';
+    btn.textContent = 'Analizza Squame';
   }
 }
 
@@ -660,7 +796,6 @@ async function renderScaleIdMatches() {
     listEl.appendChild(row);
   });
 
-  // Render visual keypoint verification canvas for currently selected candidate
   const sel = state.lastMatches[state.selectedMatchIdx];
   if (sel && state.currentSignature && sel.refSig) {
     $('verify-box').classList.remove('hidden');
@@ -713,6 +848,7 @@ async function handleSaveCatchSubmit(e) {
   const linkedId = $('field-linked-carp-id').value;
   const weightKg = parseFloat($('field-weight').value);
   const date = $('field-date').value || new Date().toISOString().slice(0, 10);
+  const time = $('field-time').value || '';
   const lake = $('field-lake').value.trim();
   const bait = $('field-bait').value.trim();
   const notes = $('field-notes').value.trim();
@@ -722,12 +858,14 @@ async function handleSaveCatchSubmit(e) {
   const captureRecord = {
     id: `cap_${Date.now()}`,
     date,
+    time,
     weightKg,
     flank: state.currentFlank,
     lake,
     bait,
     notes,
-    photoUrl: state.currentTrophyDataUrl, // ALWAYS keeps the FULL trophy keepsake photo (angler + carp)!
+    weather: state.currentWeather || (state.currentCoords ? { lat: state.currentCoords.lat, lon: state.currentCoords.lon, windyUrl: buildWindyUrl(state.currentCoords.lat, state.currentCoords.lon) } : null),
+    photoUrl: state.currentTrophyDataUrl,
     signature: state.currentSignature,
   };
 
@@ -798,6 +936,16 @@ async function refreshArchiveUI() {
   });
 }
 
+function formatWeatherLine(w) {
+  if (!w) return '';
+  const parts = [];
+  if (w.pressureHpa) parts.push(`${w.pressureHpa} hPa ${w.pressureArrow || ''}`.trim());
+  if (w.windCode && w.windKmh != null) parts.push(`Vento ${w.windArrow || ''} ${w.windCode} ${w.windKmh} km/h`.trim());
+  if (w.tempC != null) parts.push(`${w.tempC}°C`);
+  if (w.condition) parts.push(w.condition);
+  return parts.join(' · ');
+}
+
 function openCarpModal(carp) {
   $('modal-carp-name').textContent = carp.name;
   $('modal-carp-meta').textContent = `${carp.type || 'specchi'} · Max ${Number(carp.maxWeightKg || 0).toFixed(
@@ -806,27 +954,33 @@ function openCarpModal(carp) {
 
   const timelineHtml = [...(carp.captures || [])]
     .reverse()
-    .map(
-      (cap, idx) => `
+    .map((cap, idx) => {
+      const wLine = formatWeatherLine(cap.weather);
+      const windyHref = cap.weather?.windyUrl || (Number.isFinite(cap.weather?.lat) ? buildWindyUrl(cap.weather.lat, cap.weather.lon) : '');
+      return `
       <div class="timeline-entry">
-        <img src="${cap.photoUrl}" alt="Cattura ${cap.date}" />
+        <img src="${cap.photoUrl}" alt="Cattura ${escapeHtml(cap.date)}" />
         <div>
-          <h5><span class="mono">${Number(cap.weightKg || 0).toFixed(1)} kg</span> · ${escapeHtml(cap.date)}</h5>
+          <h5><span class="mono">${Number(cap.weightKg || 0).toFixed(1)} kg</span> · ${escapeHtml(cap.date)}${cap.time ? ` <span class="mono small muted">${escapeHtml(cap.time)}</span>` : ''}</h5>
           <p>Fianco ${cap.flank === 'right' ? 'DX' : 'SX'}${cap.lake ? ` · ${escapeHtml(cap.lake)}` : ''}${
         cap.bait ? ` · ${escapeHtml(cap.bait)}` : ''
       }</p>
+          ${wLine ? `<div class="timeline-weather">${escapeHtml(wLine)}</div>` : ''}
           ${cap.notes ? `<p>${escapeHtml(cap.notes)}</p>` : ''}
-          <button type="button" class="btn btn-sm btn-secondary btn-dl-cap" data-idx="${idx}">Scarica Foto Ricordo</button>
+          <div class="timeline-actions">
+            <button type="button" class="btn btn-sm btn-secondary btn-dl-cap" data-idx="${idx}">Scarica Foto</button>
+            ${windyHref ? `<a class="btn btn-sm btn-ghost" href="${escapeHtml(windyHref)}" target="_blank" rel="noopener noreferrer">Windy ↗</a>` : ''}
+          </div>
         </div>
       </div>
-    `
-    )
+    `;
+    })
     .join('');
 
   $('modal-body').innerHTML = `
     ${renderGrowthChartSvg(carp.captures)}
     <div>
-      <h4 style="margin:0 0 10px;font-size:0.95rem;">Storico Foto Ricordo (Pescatore + Carpa)</h4>
+      <h4 style="margin:0 0 10px;font-size:0.95rem;">Storico Foto Ricordo &amp; Meteo</h4>
       <div class="timeline">${timelineHtml}</div>
     </div>
     <div style="display:flex;justify-content:flex-end;padding-top:6px;">
@@ -880,10 +1034,30 @@ async function handleTestNightRecapture() {
     autoAnalyze: true,
     prefill: {
       date: new Date().toISOString().slice(0, 10),
+      time: '02:40',
       weightKg: 19.1,
       lake: 'Lago Verde — Posta 2 (Notte)',
       bait: 'Squid & Krill 20mm',
       notes: 'Ricattura notturna ore 02:40 sotto luce LED morbida',
+      weather: {
+        lat: 45.4642,
+        lon: 10.6194,
+        date: new Date().toISOString().slice(0, 10),
+        time: '02:40',
+        tempC: 11.2,
+        pressureHpa: 1007,
+        pressureTrend: 'in calo',
+        pressureArrow: '↓',
+        windKmh: 16,
+        gustsKmh: 27,
+        windDeg: 225,
+        windCode: 'SO',
+        windName: 'Libeccio (SO)',
+        windArrow: '↗',
+        condition: 'Pioggia debole',
+        windyUrl: 'https://www.windy.com/45.4642/10.6194?wind,45.4642,10.6194,12',
+        source: 'Open-Meteo Live (ECMWF)',
+      },
     },
   });
 }
@@ -925,12 +1099,39 @@ function init() {
         await ensureWhistleTrigger(state.triggerMode === 'whistle');
       }
       const labels = {
-        auto: 'Auto-Stabilità: scatta da solo appena resti fermo',
-        whistle: 'Fischio Offline: fischia forte per avviare la raffica',
-        timer: 'Timer 5s: premi Scatta e posizionati davanti alla camera',
+        auto: 'Auto-Stabilità: 6s di margine, poi raffica automatica appena resti fermo',
+        whistle: 'Fischio Offline: fischia forte per avviare la raffica prolungata',
+        timer: `Timer ${state.prepSeconds}s: premi Scatta, hai ${state.prepSeconds}s per posizionarti con la carpa`,
       };
       showToast(labels[state.triggerMode]);
     });
+  });
+
+  // Preparation timer selector (10s / 15s / 20s)
+  document.querySelectorAll('#seg-prep-sec .mini-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#seg-prep-sec .mini-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.prepSeconds = Number(btn.dataset.sec) || 10;
+      showToast(`Attesa impostata a ${state.prepSeconds} secondi`);
+    });
+  });
+
+  // Prolonged burst selector (3s·6 / 5s·10 / 7s·14)
+  document.querySelectorAll('#seg-burst-cfg .mini-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#seg-burst-cfg .mini-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.burstCount = Number(btn.dataset.count) || 10;
+      state.burstIntervalMs = Number(btn.dataset.ms) || 500;
+      const sec = Math.round((state.burstCount * state.burstIntervalMs) / 1000);
+      showToast(`Raffica anti-codata: ${state.burstCount} scatti in ${sec} secondi`);
+    });
+  });
+
+  // Weather manual refresh button (uses EXIF GPS or live smartphone GPS)
+  $('btn-fetch-weather')?.addEventListener('click', () => {
+    refreshWeatherForCurrentCatch({ silent: false });
   });
 
   // Burst drawer actions
@@ -947,20 +1148,29 @@ function init() {
     if (f) {
       $('burst-panel').classList.add('hidden');
       stopCarpCareTimer();
-      loadPhotoIntoScaleId(f.dataUrl);
+      loadPhotoIntoScaleId(f.dataUrl, {
+        weather: state.lastBurstWeather,
+        prefill: {
+          time: state.lastBurstTime || '',
+        },
+      });
     }
   });
 
-  // File upload inputs (Gallery, Google Photos, or Native Camera fallback)
+  // File upload inputs (Gallery, Google Photos, or Native Camera fallback) + EXIF Date/GPS extraction
   const handleFileUpload = async (ev) => {
     const file = ev.target.files?.[0];
     if (!file) return;
     ev.target.value = '';
-    showToast('Caricamento foto ricordo in corso…');
+    showToast('Lettura foto e metadati EXIF (data/GPS)…');
     try {
-      const dataUrl = await fileToDataUrl(file);
-      await loadPhotoIntoScaleId(dataUrl);
-      showToast('Foto caricata! Regola il riquadro verde sulle squame.');
+      const [exif, dataUrl] = await Promise.all([readImageExif(file), fileToDataUrl(file)]);
+      await loadPhotoIntoScaleId(dataUrl, { exif });
+      if (exif.lat && exif.lon) {
+        showToast(`Foto caricata! Trovati EXIF (${exif.date || 'data'} + GPS) — scarico meteo.`);
+      } else {
+        showToast('Foto caricata! Regola il riquadro verde sulle squame.');
+      }
     } catch {
       showToast('Impossibile leggere questa immagine, riprova con un JPG/PNG');
     }
