@@ -1774,8 +1774,188 @@ body.night-vision .bottom-nav {
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 460px) {
+  .topbar {
+    padding: env(safe-area-inset-top, 0px) 10px 0;
+    gap: 6px;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  #btn-rotate-app span {
+    display: none;
+  }
+
+  #btn-rotate-app {
+    padding: 0 10px;
+  }
+
+  .icon-pill {
+    padding: 0 10px;
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+
+  .brand-title {
+    font-size: 0.98rem;
+  }
+}
+
+@media (max-width: 350px) {
   .launch-row-2 {
     grid-template-columns: 1fr;
+  }
+
+  .icon-pill span {
+    display: none;
+  }
+
+  .icon-pill {
+    padding: 0 9px;
+  }
+}
+
+/* ==================== MOBILE LANDSCAPE (HORIZONTAL TRIPOD / CAMERA MODE) ==================== */
+@media (orientation: landscape) and (max-height: 560px) {
+  :root {
+    --top-h: 44px;
+    --nav-h: 48px;
+  }
+
+  .app-shell {
+    max-width: 100%;
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 4px);
+  }
+
+  .topbar {
+    padding: env(safe-area-inset-top, 0px) max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px));
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .brand-title {
+    font-size: 0.95rem;
+  }
+
+  .icon-pill {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 0.78rem;
+  }
+
+  .main-content {
+    padding: 8px max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  /* Native-camera style horizontal split: big viewfinder on left, thumb controls on right */
+  #view-camera.active {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 268px;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  #view-camera .camera-stage {
+    min-height: calc(100dvh - var(--top-h) - var(--nav-h) - 24px);
+    max-height: calc(100dvh - var(--top-h) - var(--nav-h) - 24px);
+    aspect-ratio: auto;
+  }
+
+  #view-camera .camera-stage.is-live {
+    aspect-ratio: auto;
+    height: calc(100dvh - var(--top-h) - var(--nav-h) - 24px);
+    max-height: none;
+  }
+
+  #view-camera .camera-placeholder {
+    padding: 12px 14px;
+  }
+
+  #view-camera .placeholder-icon {
+    display: none;
+  }
+
+  #view-camera .placeholder-inner h2 {
+    font-size: 1.02rem;
+    margin-bottom: 4px;
+  }
+
+  #view-camera .placeholder-inner p {
+    font-size: 0.8rem;
+    margin-bottom: 10px;
+  }
+
+  #view-camera .controls-panel {
+    padding: 10px;
+    gap: 8px;
+    max-height: calc(100dvh - var(--top-h) - var(--nav-h) - 24px);
+    overflow-y: auto;
+    justify-content: space-between;
+  }
+
+  #view-camera .mode-btn {
+    min-height: 32px;
+    padding: 5px 4px;
+    font-size: 0.74rem;
+  }
+
+  #view-camera .timing-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  #view-camera .timing-group {
+    padding: 5px 7px;
+  }
+
+  #view-camera .mini-btn {
+    min-height: 28px;
+    font-size: 0.7rem;
+  }
+
+  #view-camera .shutter-row {
+    padding: 2px 0;
+  }
+
+  #view-camera .shutter-btn {
+    width: 64px;
+    height: 64px;
+  }
+
+  #view-camera .shutter-core {
+    width: 48px;
+    height: 48px;
+  }
+
+  #view-camera .ctrl-circle {
+    width: 52px;
+    height: 52px;
+    font-size: 0.68rem;
+  }
+
+  #view-camera .quick-row .btn {
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 0.78rem;
+  }
+
+  #view-camera .burst-panel {
+    grid-column: 1 / -1;
+  }
+
+  .bottom-nav {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  .nav-btn {
+    flex-direction: row;
+    gap: 6px;
+    font-size: 0.78rem;
   }
 }

@@ -225,8 +225,22 @@ function updateCarpCareTimer() {
 }
 
 // ==================== SOLOSHOT CAMERA ENGINE ====================
+function isLandscapeViewport() {
+  return window.innerWidth > window.innerHeight;
+}
+
+function updateFlipCamLabel() {
+  const lbl = $('flip-cam-label');
+  if (lbl) lbl.textContent = state.facingMode === 'user' ? 'Front' : 'Retro';
+}
+
 async function requestResilientCameraStream(facingMode) {
+  const landscape = isLandscapeViewport();
+  const idealW = landscape ? 1920 : 1080;
+  const idealH = landscape ? 1080 : 1920;
   const attempts = [
+    { video: { facingMode: { exact: facingMode }, width: { ideal: idealW }, height: { ideal: idealH } }, audio: false },
+    { video: { facingMode: { exact: facingMode } }, audio: false },
     { video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
     { video: { facingMode }, audio: false },
     { video: true, audio: false },
@@ -245,8 +259,9 @@ async function requestResilientCameraStream(facingMode) {
   throw lastErr || new Error('Camera unavailable');
 }
 
-async function startCamera() {
-  stopCamera();
+async function startCamera({ silent = false } = {}) {
+  const wasTimerRunning = state.timerRunning;
+  stopCamera({ keepTimer: silent && wasTimerRunning });
   $('camera-error-msg').classList.add('hidden');
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -268,6 +283,7 @@ async function startCamera() {
     video.srcObject = stream;
     video.classList.toggle('mirrored', state.facingMode === 'user');
     await video.play();
+    updateFlipCamLabel();
 
     const stage = $('camera-stage');
     stage.classList.remove('is-idle');
@@ -276,10 +292,14 @@ async function startCamera() {
     $('live-hud-layer').classList.remove('hidden');
     analyzer.reset();
     // 6s grace delay so Auto-Stabilità lets you walk calmly from tripod to mat
-    state.autoCooldownUntil = Date.now() + 6000;
-    startCarpCareTimer();
+    state.autoCooldownUntil = Date.now() + (silent ? 2500 : 6000);
+    if (!wasTimerRunning || !silent) {
+      startCarpCareTimer();
+    }
 
-    voice.speak('Fotocamera pronta. Posizionati con calma con la carpa nel riquadro.', { force: true });
+    if (!silent) {
+      voice.speak('Fotocamera pronta. Posizionati con calma con la carpa nel riquadro.', { force: true });
+    }
     startAnalysisLoop();
 
     if (state.triggerMode === 'whistle') {
@@ -298,7 +318,7 @@ async function startCamera() {
   }
 }
 
-function stopCamera() {
+function stopCamera({ keepTimer = false } = {}) {
   if (state.analysisRaf) cancelAnimationFrame(state.analysisRaf);
   state.analysisRaf = null;
   if (state.stream) {
@@ -313,15 +333,61 @@ function stopCamera() {
   }
   $('live-hud-layer')?.classList.add('hidden');
   $('camera-placeholder')?.classList.remove('hidden');
-  ensureWhistleTrigger(false);
+  if (!keepTimer) {
+    ensureWhistleTrigger(false);
+  }
 }
 
 async function flipCamera() {
   state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
+  updateFlipCamLabel();
   if (state.cameraActive) {
-    await startCamera();
+    await startCamera({ silent: true });
   }
   showToast(state.facingMode === 'user' ? 'Fotocamera frontale (Self-Take)' : 'Fotocamera posteriore');
+}
+
+async function toggleScreenOrientation() {
+  const btn = $('btn-rotate-app');
+  const currentlyLandscape = isLandscapeViewport();
+
+  // If already in fullscreen or locked, unlock & return to free auto-rotation
+  if (state.orientationLocked) {
+    try {
+      screen.orientation?.unlock?.();
+    } catch {
+      // ignore
+    }
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+    } catch {
+      // ignore
+    }
+    state.orientationLocked = false;
+    btn?.classList.remove('active');
+    btn?.setAttribute('aria-pressed', 'false');
+    showToast('Rotazione libera riattivata (ruota il telefono come preferisci)');
+    return;
+  }
+
+  const target = currentlyLandscape ? 'portrait' : 'landscape';
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    }
+    if (screen.orientation?.lock) {
+      await screen.orientation.lock(target);
+      state.orientationLocked = true;
+      btn?.classList.add('active');
+      btn?.setAttribute('aria-pressed', 'true');
+      showToast(target === 'landscape' ? 'Vista orizzontale attiva (tocca Ruota per sbloccare)' : 'Vista verticale attiva');
+      return;
+    }
+  } catch {
+    // Fallback when OS/browser (e.g. iOS Safari) forbids JS orientation lock
+  }
+
+  showToast('Ruota liberamente il telefono in orizzontale (controlla che il blocco rotazione del telefono sia spento)');
 }
 
 async function toggleSoftLight() {
@@ -646,6 +712,7 @@ async function loadPhotoIntoScaleId(dataUrl, { roi, flank = 'left', autoAnalyze 
     $('cropper-empty').classList.add('hidden');
     $('cropper-canvas').classList.remove('hidden');
     $('btn-run-scaleid').disabled = false;
+    if ($('btn-rotate-photo')) $('btn-rotate-photo').disabled = false;
     $('scaleid-results').classList.add('hidden');
     $('save-catch-card').classList.add('hidden');
 
@@ -683,6 +750,34 @@ async function loadPhotoIntoScaleId(dataUrl, { roi, flank = 'left', autoAnalyze 
   } catch (err) {
     showToast('Impossibile leggere l immagine selezionata');
   }
+}
+
+async function rotateCurrentPhoto90() {
+  if (!state.currentImageEl) return;
+  const img = state.currentImageEl;
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (!w || !h) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = h;
+  canvas.height = w;
+  const ctx = canvas.getContext('2d');
+  ctx.translate(h / 2, w / 2);
+  ctx.rotate(Math.PI / 2);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+
+  const rotatedUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const rotatedImg = await loadImage(rotatedUrl);
+  state.currentTrophyDataUrl = rotatedUrl;
+  state.currentImageEl = rotatedImg;
+  state.currentSignature = null;
+
+  cropper.setImage(rotatedImg);
+  $('scaleid-results').classList.add('hidden');
+  $('save-catch-card').classList.add('hidden');
+  updateWeightEstimateUI(null);
+  showToast('Foto ruotata di 90°');
 }
 
 async function runScaleIdAnalysis() {
@@ -1125,17 +1220,45 @@ async function handleTestNightRecapture() {
 function init() {
   cropper = new FlankCropper($('cropper-canvas'));
 
+  // Ensure any stale orientation lock is released on startup
+  try {
+    screen.orientation?.unlock?.();
+  } catch {
+    // ignore
+  }
+  updateFlipCamLabel();
+
+  // Re-adapt live camera stream & cropper smoothly when phone rotates
+  let orientTimer = null;
+  const handleOrientationChange = () => {
+    clearTimeout(orientTimer);
+    orientTimer = setTimeout(() => {
+      if (state.cameraActive && !state.capturing) {
+        startCamera({ silent: true });
+      }
+      if (cropper && state.currentImageEl) {
+        cropper.render();
+      }
+    }, 280);
+  };
+  if (screen.orientation?.addEventListener) {
+    screen.orientation.addEventListener('change', handleOrientationChange);
+  } else {
+    window.addEventListener('orientationchange', handleOrientationChange);
+  }
+
   // Bottom navigation
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
   // Topbar toggles
+  $('btn-rotate-app')?.addEventListener('click', toggleScreenOrientation);
   $('btn-voice-toggle').addEventListener('click', toggleVoice);
   $('btn-night-vision').addEventListener('click', toggleNightVision);
 
   // Camera buttons
-  $('btn-start-camera').addEventListener('click', startCamera);
+  $('btn-start-camera').addEventListener('click', () => startCamera());
   $('btn-flip-camera').addEventListener('click', flipCamera);
   $('btn-soft-light').addEventListener('click', toggleSoftLight);
   $('btn-shutter').addEventListener('click', triggerSmartBurst);
@@ -1264,6 +1387,8 @@ function init() {
         : 'Normalizzazione standard: testa a sinistra'
     );
   });
+
+  $('btn-rotate-photo')?.addEventListener('click', rotateCurrentPhoto90);
 
   $('btn-run-scaleid').addEventListener('click', runScaleIdAnalysis);
   $('btn-load-demo').addEventListener('click', handleLoadDemoArchive);

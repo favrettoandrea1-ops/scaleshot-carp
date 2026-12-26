@@ -4,7 +4,7 @@
   "description": "Autoscatto AI hands-free Carp-Care per carpfishing in solitaria e riconoscimento biometrico delle squame (ScaleID) 100% offline.",
   "start_url": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0e1310",
   "theme_color": "#0e1310",
   "lang": "it",
