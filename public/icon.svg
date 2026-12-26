@@ -1,13 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#111714"/>
-  <rect x="34" y="34" width="444" height="444" rx="84" fill="none" stroke="#7FA368" stroke-width="14" stroke-opacity="0.35"/>
-  <!-- Corner viewfinder brackets -->
-  <path d="M96 168 V112 H152 M360 112 H416 V168 M96 344 V400 H152 M360 400 H416 V344" fill="none" stroke="#8EB874" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Minimal stylized carp silhouette + biometric scale nodes -->
-  <path d="M128 262 C170 202, 268 192, 338 238 L394 204 L378 260 L396 312 L338 278 C268 322, 170 314, 128 262 Z" fill="#D89A3C" fill-opacity="0.18" stroke="#EFECE4" stroke-width="14" stroke-linejoin="round"/>
-  <circle cx="176" cy="252" r="9" fill="#EFECE4"/>
-  <circle cx="238" cy="236" r="10" fill="#8EB874"/>
-  <circle cx="272" cy="256" r="10" fill="#8EB874"/>
-  <circle cx="304" cy="242" r="9" fill="#D89A3C"/>
-  <path d="M238 236 L272 256 L304 242" fill="none" stroke="#8EB874" stroke-width="4" stroke-dasharray="6 6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
+  <rect width="192" height="192" rx="34" fill="#08090a"/>
+  <rect x="10" y="10" width="172" height="172" rx="26" stroke="#ff6a13" stroke-opacity="0.32" stroke-width="3"/>
+  <path d="M34 66V38h28M130 38h28v28M34 126v28h28M130 154h28v-28" stroke="#ff6a13" stroke-width="9" stroke-linecap="square"/>
+  <path d="M46 98c19-26 60-28 86-9l24-15-8 24 8 24-24-15c-26 19-67 17-86-9Z" fill="#ff6a13" fill-opacity="0.16" stroke="#f5f5f2" stroke-width="7" stroke-linejoin="round"/>
+  <circle cx="105" cy="92" r="7" fill="#ff6a13"/>
+  <circle cx="80" cy="98" r="4.5" fill="#f5f5f2"/>
+  <circle cx="92" cy="107" r="4" fill="#f5f5f2"/>
 </svg>

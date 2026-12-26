@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f1411" />
+  <meta name="theme-color" content="#08090a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="description" content="ScaleShot: autoscatto hands-free Carp-Care (pescatore + carpa) e riconoscimento biometrico delle squame ScaleID 100% offline." />
@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
 <body>
   <div id="soft-light-overlay" class="soft-light-overlay" aria-hidden="true"></div>
@@ -23,14 +23,14 @@
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
-            <path d="M5 11V6h5M22 6h5v5M5 21v5h5M22 26h5v-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M5 11V6h5M22 6h5v5M5 21v5h5M22 26h5v-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/>
             <path d="M8 16.5c3-4.2 9.5-4.5 14-1.5l4-2.5-1.2 4 1.2 3.8-4-2.3c-4.5 3-11 2.7-14-1.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-            <circle cx="17.5" cy="15.5" r="1.6" fill="currentColor"/>
+            <circle cx="17.5" cy="15.5" r="1.8" fill="currentColor"/>
           </svg>
         </span>
         <div class="brand-copy">
-          <h1 class="brand-title">ScaleShot</h1>
-          <span class="brand-sub">SoloShot · v6</span>
+          <h1 class="brand-title">SCALESHOT</h1>
+          <span class="brand-sub">SoloShot · v7</span>
         </div>
       </div>
 
@@ -229,21 +229,21 @@
 
           <div class="quick-row">
             <button id="btn-timer-toggle" class="btn btn-ghost" type="button">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="13" r="8"></circle>
                 <path d="M12 9v4l2 2"></path>
                 <path d="M9 2h6"></path>
               </svg>
-              <span id="timer-btn-label">Timer Carp-Care</span>
+              <span id="timer-btn-label">Carp-Care</span>
             </button>
 
             <label class="btn btn-secondary file-btn">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="17 8 12 3 7 8"></polyline>
                 <line x1="12" y1="3" x2="12" y2="15"></line>
               </svg>
-              <span>Importa Foto</span>
+              <span>Galleria</span>
               <input id="input-quick-upload" type="file" accept="image/*" />
             </label>
           </div>
@@ -325,7 +325,7 @@
           </div>
 
           <div class="cropper-footer">
-            <span class="muted small">Trascina il riquadro verde sulle squame (escludi mani e sfondo).</span>
+            <span class="muted small">Trascina il riquadro arancione sulle squame (escludi mani e sfondo).</span>
             <button id="btn-run-scaleid" class="btn btn-primary" type="button" disabled>Analizza Squame</button>
           </div>
         </div>

@@ -46,8 +46,8 @@ export function renderGrowthChartSvg(captures) {
       const y = padT + innerH * (1 - f);
       const val = (minW + span * f).toFixed(1);
       return `
-        <line x1="${axisX + 10}" y1="${y.toFixed(1)}" x2="${W - 16}" y2="${y.toFixed(1)}" stroke="rgba(239,236,228,0.12)" stroke-dasharray="4 4"/>
-        <text x="${axisX}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#98a69b" font-family="JetBrains Mono, monospace" font-size="11">${val}</text>
+        <line x1="${axisX + 10}" y1="${y.toFixed(1)}" x2="${W - 16}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.1)" stroke-dasharray="3 4"/>
+        <text x="${axisX}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#9aa2a8" font-family="JetBrains Mono, monospace" font-size="11">${val}</text>
       `;
     })
     .join('');
@@ -55,9 +55,9 @@ export function renderGrowthChartSvg(captures) {
   const nodes = pts
     .map(
       (p) => `
-      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${p.estimated ? '#dfa446' : '#98c67c'}" stroke="#101512" stroke-width="2"/>
-      <text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" fill="#efece4" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">${p.estimated ? '~' : ''}${p.weight.toFixed(1)} kg</text>
-      <text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#98a69b" font-family="JetBrains Mono, monospace" font-size="10">${(p.date || '').slice(0, 10)}</text>
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${p.estimated ? '#f5a623' : '#ff6a13'}" stroke="#08090a" stroke-width="2"/>
+      <text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" fill="#f5f5f2" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">${p.estimated ? '~' : ''}${p.weight.toFixed(1)} kg</text>
+      <text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#9aa2a8" font-family="JetBrains Mono, monospace" font-size="10">${(p.date || '').slice(0, 10)}</text>
     `
     )
     .join('');
@@ -70,7 +70,7 @@ export function renderGrowthChartSvg(captures) {
       </div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" role="img" aria-label="Grafico crescita peso carpa">
         ${gridLines}
-        ${pts.length > 1 ? `<polyline points="${polyline}" fill="none" stroke="#82ad68" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+        ${pts.length > 1 ? `<polyline points="${polyline}" fill="none" stroke="#ff6a13" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
         ${nodes}
       </svg>
     </div>

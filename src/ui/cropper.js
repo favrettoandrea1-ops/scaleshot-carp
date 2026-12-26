@@ -136,7 +136,7 @@ export class FlankCropper {
     const rh = this.roi.h * H;
 
     // Dim outside ROI
-    ctx.fillStyle = 'rgba(10, 14, 11, 0.56)';
+    ctx.fillStyle = 'rgba(8, 9, 10, 0.62)';
     ctx.fillRect(0, 0, W, ry);
     ctx.fillRect(0, ry + rh, W, H - (ry + rh));
     ctx.fillRect(0, ry, rx, rh);
@@ -144,7 +144,7 @@ export class FlankCropper {
 
     // Draw elliptical carp-body analysis mask preview inside ROI
     ctx.save();
-    ctx.strokeStyle = 'rgba(148, 194, 120, 0.45)';
+    ctx.strokeStyle = 'rgba(255, 130, 56, 0.55)';
     ctx.setLineDash([5, 5]);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -153,14 +153,14 @@ export class FlankCropper {
     ctx.restore();
 
     // Crisp ROI box
-    ctx.strokeStyle = '#94c278';
+    ctx.strokeStyle = '#ff6a13';
     ctx.lineWidth = 2.5;
     ctx.strokeRect(rx, ry, rw, rh);
 
     // Label
-    ctx.fillStyle = 'rgba(15, 20, 17, 0.85)';
+    ctx.fillStyle = '#08090a';
     ctx.fillRect(rx, Math.max(0, ry - 22), 146, 20);
-    ctx.fillStyle = '#98c67c';
+    ctx.fillStyle = '#ff8238';
     ctx.font = '700 11px ui-monospace, SFMono-Regular, monospace';
     ctx.fillText('AREA SQUAME SCALEID', rx + 6, Math.max(14, ry - 8));
 
@@ -171,8 +171,8 @@ export class FlankCropper {
       [rx, ry + rh],
       [rx + rw, ry + rh],
     ];
-    ctx.fillStyle = '#efece4';
-    ctx.strokeStyle = '#0f1411';
+    ctx.fillStyle = '#ff6a13';
+    ctx.strokeStyle = '#08090a';
     ctx.lineWidth = 2;
     for (const [cx, cy] of corners) {
       ctx.beginPath();

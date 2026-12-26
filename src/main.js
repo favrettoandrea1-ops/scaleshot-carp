@@ -193,7 +193,7 @@ function stopCarpCareTimer() {
   $('timer-digits').textContent = '00:00';
   $('carpcare-timer').className = 'carpcare-pill safe';
   const lbl = $('timer-btn-label');
-  if (lbl) lbl.textContent = 'Timer Carp-Care';
+  if (lbl) lbl.textContent = 'Carp-Care';
 }
 
 function updateCarpCareTimer() {
@@ -1062,25 +1062,35 @@ async function refreshArchiveUI() {
     const isEst = Boolean(latestCap?.weightEstimated);
     const hasLeft = (carp.signatures?.left?.length || 0) > 0;
     const hasRight = (carp.signatures?.right?.length || 0) > 0;
+    const latestDate = latestCap?.date || '';
+    const wShort =
+      latestCap?.weather && Number.isFinite(latestCap.weather.pressureHpa)
+        ? `${latestCap.weather.pressureHpa} hPa · ${latestCap.weather.windCode || ''}`
+        : '';
     const card = document.createElement('article');
     card.className = 'carp-card';
     card.innerHTML = `
       <div class="carp-card-img-wrap">
         <img src="${carp.coverPhotoUrl}" alt="${escapeHtml(carp.name)}" loading="lazy" />
-        <span class="carp-weight-tag">${isEst ? '~' : ''}${Number(carp.latestWeightKg || 0).toFixed(1)} kg${isEst ? ' stima' : ''}</span>
-      </div>
-      <div class="carp-card-body">
-        <div class="carp-card-top">
+        <div class="carp-card-scrim"></div>
+        <span class="carp-weight-tag ${isEst ? 'is-est' : ''}">${isEst ? '~' : ''}${Number(carp.latestWeightKg || 0).toFixed(1)} KG${isEst ? ' STIMA' : ''}</span>
+        <div class="carp-card-overlay">
           <h3>${escapeHtml(carp.name)}</h3>
-          <span class="mono small muted">${capCount} ${capCount === 1 ? 'cattura' : 'catture'}</span>
+          <div class="carp-card-sub">
+            <span>${escapeHtml((carp.type || 'specchi').toUpperCase())}</span>
+            ${carp.lake ? `<span>· ${escapeHtml(carp.lake)}</span>` : ''}
+          </div>
         </div>
-        <div class="carp-card-meta">
-          <span>${escapeHtml(carp.type || 'specchi')}</span>
-          ${carp.lake ? `<span>· ${escapeHtml(carp.lake)}</span>` : ''}
+      </div>
+      <div class="carp-card-foot">
+        <div class="carp-card-stats">
+          <span class="mono">${capCount} ${capCount === 1 ? 'CATTURA' : 'CATTURE'}</span>
+          ${latestDate ? `<span class="mono muted">${escapeHtml(latestDate)}</span>` : ''}
+          ${wShort ? `<span class="mono muted">${escapeHtml(wShort)}</span>` : ''}
         </div>
         <div class="flank-chips">
-          <span class="flank-chip ${hasLeft ? 'has' : ''}">SX ${hasLeft ? '✓' : '—'}</span>
-          <span class="flank-chip ${hasRight ? 'has' : ''}">DX ${hasRight ? '✓' : '—'}</span>
+          <span class="flank-chip ${hasLeft ? 'has' : ''}">SX</span>
+          <span class="flank-chip ${hasRight ? 'has' : ''}">DX</span>
         </div>
       </div>
     `;
