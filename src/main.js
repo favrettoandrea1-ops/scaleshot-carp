@@ -5,6 +5,7 @@ import { readImageExif } from './engine/exifReader.js';
 import { buildWindyUrl, fetchCatchWeather, getCurrentPosition } from './engine/weatherService.js';
 import {
   compareScaleSignatures,
+  estimateCarpWeightKg,
   extractScaleSignature,
   loadImage,
   renderMatchVerificationCanvas,
@@ -61,6 +62,9 @@ const state = {
   currentSignature: null,
   currentWeather: null,
   currentCoords: null,
+  autoEstimate: null,
+  selectedEstimateKg: null,
+  showMatchLines: true,
   lastMatches: [],
   selectedMatchIdx: 0,
   blinkMode: false,
@@ -806,11 +810,32 @@ async function renderScaleIdMatches() {
       $('verify-canvas'),
       state.currentSignature.cropPreviewUrl,
       sel.refSig.cropPreviewUrl,
-      sel.inliers
+      sel.inliers,
+      { showLines: state.showMatchLines }
     );
 
     $('blink-img-a').src = state.currentSignature.cropPreviewUrl;
     $('blink-img-b').src = sel.refSig.cropPreviewUrl;
+  }
+}
+
+function updateWeightEstimateUI(linkedCarp = null) {
+  const roi = cropper ? cropper.getRoi() : null;
+  const img = state.currentImageEl;
+  const est = estimateCarpWeightKg({
+    roi,
+    imgWidth: img?.naturalWidth || img?.width || 1600,
+    imgHeight: img?.naturalHeight || img?.height || 1000,
+    linkedCarp,
+    captureDate: $('field-date')?.value || new Date().toISOString().slice(0, 10),
+  });
+  state.autoEstimate = est;
+  state.selectedEstimateKg = null;
+  document.querySelectorAll('#size-chips .size-chip').forEach((c) => c.classList.remove('active'));
+
+  const el = $('weight-estimate-text');
+  if (el) {
+    el.innerHTML = `Non l'hai pesata? Stima automatica: <strong class="mono">~${est.kg.toFixed(1)} kg</strong> (${escapeHtml(est.basis)}). Oppure scegli una taglia rapida:`;
   }
 }
 
@@ -826,6 +851,7 @@ function linkFormToCarp(carp) {
   badge.className = 'badge badge-linked';
   badge.textContent = `Ricattura di "${carp.name}"`;
   $('btn-unlink-carp').classList.remove('hidden');
+  updateWeightEstimateUI(carp);
 }
 
 function setSaveModeNew() {
@@ -836,6 +862,7 @@ function setSaveModeNew() {
   badge.className = 'badge badge-new';
   badge.textContent = 'Nuovo Esemplare';
   $('btn-unlink-carp').classList.add('hidden');
+  updateWeightEstimateUI(null);
 }
 
 async function handleSaveCatchSubmit(e) {
@@ -846,35 +873,64 @@ async function handleSaveCatchSubmit(e) {
   }
 
   const linkedId = $('field-linked-carp-id').value;
-  const weightKg = parseFloat($('field-weight').value);
+  const rawWeightStr = ($('field-weight').value || '').trim().replace(',', '.');
+  const parsedWeight = parseFloat(rawWeightStr);
+  const hasRealWeight = Number.isFinite(parsedWeight) && parsedWeight > 0;
+
+  let weightKg;
+  let weightEstimated = false;
+  if (hasRealWeight) {
+    weightKg = Math.round(parsedWeight * 10) / 10;
+  } else if (Number.isFinite(state.selectedEstimateKg) && state.selectedEstimateKg > 0) {
+    weightKg = state.selectedEstimateKg;
+    weightEstimated = true;
+  } else {
+    const fallbackEst = state.autoEstimate || estimateCarpWeightKg({ roi: cropper?.getRoi() });
+    weightKg = fallbackEst.kg;
+    weightEstimated = true;
+  }
+
   const date = $('field-date').value || new Date().toISOString().slice(0, 10);
   const time = $('field-time').value || '';
   const lake = $('field-lake').value.trim();
   const bait = $('field-bait').value.trim();
   const notes = $('field-notes').value.trim();
-  const name = $('field-name').value.trim();
-  const type = $('field-type').value;
+  const type = $('field-type').value || 'specchi';
+
+  const typeLabelMap = { specchi: 'Specchi', lineare: 'Lineare', regina: 'Regina', cuoio: 'Cuoio', koi: 'Koi' };
+  const autoNum = String((state.carps?.length || 0) + 1).padStart(2, '0');
+  const name = $('field-name').value.trim() || `${typeLabelMap[type] || 'Carpa'} #${autoNum}`;
 
   const captureRecord = {
     id: `cap_${Date.now()}`,
     date,
     time,
     weightKg,
+    weightEstimated,
     flank: state.currentFlank,
     lake,
     bait,
     notes,
-    weather: state.currentWeather || (state.currentCoords ? { lat: state.currentCoords.lat, lon: state.currentCoords.lon, windyUrl: buildWindyUrl(state.currentCoords.lat, state.currentCoords.lon) } : null),
+    weather:
+      state.currentWeather ||
+      (state.currentCoords
+        ? {
+            lat: state.currentCoords.lat,
+            lon: state.currentCoords.lon,
+            windyUrl: buildWindyUrl(state.currentCoords.lat, state.currentCoords.lon),
+          }
+        : null),
     photoUrl: state.currentTrophyDataUrl,
     signature: state.currentSignature,
   };
 
+  const wLabel = `${weightEstimated ? '~' : ''}${weightKg.toFixed(1)} kg${weightEstimated ? ' (stima)' : ''}`;
   if (linkedId) {
     await appendCaptureToCarp(linkedId, captureRecord);
-    showToast(`Ricattura salvata nello storico di "${name}"!`);
+    showToast(`Ricattura salvata in "${name}" (${wLabel})!`);
   } else {
     await createCarpFromCapture({ name, type, lake, notes }, captureRecord);
-    showToast(`Nuova carpa "${name}" salvata nell'archivio!`);
+    showToast(`Salvata "${name}" (${wLabel}) in archivio!`);
   }
 
   await refreshArchiveUI();
@@ -907,6 +963,8 @@ async function refreshArchiveUI() {
 
   carps.forEach((carp) => {
     const capCount = carp.captures?.length || 0;
+    const latestCap = carp.captures?.[carp.captures.length - 1];
+    const isEst = Boolean(latestCap?.weightEstimated);
     const hasLeft = (carp.signatures?.left?.length || 0) > 0;
     const hasRight = (carp.signatures?.right?.length || 0) > 0;
     const card = document.createElement('article');
@@ -914,7 +972,7 @@ async function refreshArchiveUI() {
     card.innerHTML = `
       <div class="carp-card-img-wrap">
         <img src="${carp.coverPhotoUrl}" alt="${escapeHtml(carp.name)}" loading="lazy" />
-        <span class="carp-weight-tag">${Number(carp.latestWeightKg || 0).toFixed(1)} kg</span>
+        <span class="carp-weight-tag">${isEst ? '~' : ''}${Number(carp.latestWeightKg || 0).toFixed(1)} kg${isEst ? ' stima' : ''}</span>
       </div>
       <div class="carp-card-body">
         <div class="carp-card-top">
@@ -957,11 +1015,12 @@ function openCarpModal(carp) {
     .map((cap, idx) => {
       const wLine = formatWeatherLine(cap.weather);
       const windyHref = cap.weather?.windyUrl || (Number.isFinite(cap.weather?.lat) ? buildWindyUrl(cap.weather.lat, cap.weather.lon) : '');
+      const isEst = Boolean(cap.weightEstimated);
       return `
       <div class="timeline-entry">
         <img src="${cap.photoUrl}" alt="Cattura ${escapeHtml(cap.date)}" />
         <div>
-          <h5><span class="mono">${Number(cap.weightKg || 0).toFixed(1)} kg</span> · ${escapeHtml(cap.date)}${cap.time ? ` <span class="mono small muted">${escapeHtml(cap.time)}</span>` : ''}</h5>
+          <h5><span class="mono">${isEst ? '~' : ''}${Number(cap.weightKg || 0).toFixed(1)} kg</span>${isEst ? ' <span class="est-tag">stima</span>' : ''} · ${escapeHtml(cap.date)}${cap.time ? ` <span class="mono small muted">${escapeHtml(cap.time)}</span>` : ''}</h5>
           <p>Fianco ${cap.flank === 'right' ? 'DX' : 'SX'}${cap.lake ? ` · ${escapeHtml(cap.lake)}` : ''}${
         cap.bait ? ` · ${escapeHtml(cap.bait)}` : ''
       }</p>
@@ -1210,16 +1269,53 @@ function init() {
   $('btn-load-demo').addEventListener('click', handleLoadDemoArchive);
   $('btn-test-recapture').addEventListener('click', handleTestNightRecapture);
 
+  // Toggle keypoint match lines on/off for clean visual comparison
+  $('btn-lines-toggle')?.addEventListener('click', () => {
+    state.showMatchLines = !state.showMatchLines;
+    $('btn-lines-toggle').textContent = state.showMatchLines ? 'Nascondi Linee' : 'Mostra Linee';
+    if (state.blinkMode) {
+      state.blinkMode = false;
+      $('verify-canvas').classList.remove('hidden');
+      $('blink-container').classList.add('hidden');
+      $('btn-blink-toggle').textContent = 'Confronto Rapido';
+    }
+    renderScaleIdMatches();
+  });
+
   // Visual blink/opacity comparator
   $('btn-blink-toggle').addEventListener('click', () => {
     state.blinkMode = !state.blinkMode;
     $('verify-canvas').classList.toggle('hidden', state.blinkMode);
     $('blink-container').classList.toggle('hidden', !state.blinkMode);
-    $('btn-blink-toggle').textContent = state.blinkMode ? 'Mostra Linee Keypoint' : 'Confronto Rapido';
+    $('btn-blink-toggle').textContent = state.blinkMode ? 'Torna affiancate' : 'Confronto Rapido';
   });
 
   $('blink-range').addEventListener('input', (e) => {
     $('blink-img-b').style.opacity = String(Number(e.target.value) / 100);
+  });
+
+  // Quick 1-tap weight estimate chips (when fish wasn't weighed)
+  document.querySelectorAll('#size-chips .size-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const already = chip.classList.contains('active');
+      document.querySelectorAll('#size-chips .size-chip').forEach((c) => c.classList.remove('active'));
+      if (already) {
+        state.selectedEstimateKg = null;
+        showToast('Ripristinata stima automatica');
+      } else {
+        chip.classList.add('active');
+        state.selectedEstimateKg = parseFloat(chip.dataset.kg);
+        $('field-weight').value = '';
+        showToast(`Stima impostata a ~${state.selectedEstimateKg.toFixed(1)} kg`);
+      }
+    });
+  });
+
+  $('field-weight')?.addEventListener('input', () => {
+    if ($('field-weight').value.trim()) {
+      state.selectedEstimateKg = null;
+      document.querySelectorAll('#size-chips .size-chip').forEach((c) => c.classList.remove('active'));
+    }
   });
 
   // Save Catch Form

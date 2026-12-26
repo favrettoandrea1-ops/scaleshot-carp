@@ -598,10 +598,56 @@ export function compareScaleSignatures(sigA, sigB) {
 }
 
 /**
+ * Estimates carp weight (kg) when the angler did not weigh the fish (common for smaller carp / fast carp-care).
+ * - If linked to an existing carp in archive (recapture), estimates from last recorded weight + elapsed growth (~0.9 kg/yr).
+ * - Otherwise uses flank morphometrics (crop proportion in trophy frame + Fulton-like body depth/length girth ratio).
+ */
+export function estimateCarpWeightKg({ roi, imgWidth = 1600, imgHeight = 1000, linkedCarp = null, captureDate = null } = {}) {
+  if (linkedCarp && Number(linkedCarp.latestWeightKg) > 0) {
+    const base = Number(linkedCarp.latestWeightKg);
+    const lastCap = linkedCarp.captures?.[linkedCarp.captures.length - 1];
+    let growth = 0;
+    if (lastCap?.date && captureDate) {
+      const days = (new Date(captureDate).getTime() - new Date(lastCap.date).getTime()) / 86400000;
+      if (days > 75) {
+        growth = Math.min(2.5, Math.max(0, (days / 365) * 0.9));
+      }
+    }
+    return {
+      kg: Math.round((base + growth) * 10) / 10,
+      basis: growth > 0.15 ? 'da storico + crescita stimata' : 'da ultimo peso in archivio',
+    };
+  }
+
+  // Morphometric fallback from flank ROI aspect & relative frame coverage in a standard angler trophy shot
+  const rw = Math.max(0.15, Math.min(0.95, roi?.w || 0.55));
+  const rh = Math.max(0.12, Math.min(0.9, roi?.h || 0.4));
+  const pxW = rw * imgWidth;
+  const pxH = rh * imgHeight;
+  const girthRatio = Math.max(0.24, Math.min(0.62, pxH / Math.max(1, pxW))); // deeper belly = heavier carp
+  const frameCoverage = Math.sqrt(rw * rh); // larger proportion of trophy shot = bigger fish
+
+  // Calibrated typical European carp curve: ~3.5 kg (small slender) up to ~20 kg (deep big mirror)
+  const rawKg = 2.8 + frameCoverage * 13.5 + Math.max(0, girthRatio - 0.3) * 24.0;
+  const clamped = Math.max(3.0, Math.min(22.0, Math.round(rawKg * 2) / 2)); // nearest 0.5 kg for honest estimation
+
+  return {
+    kg: clamped,
+    basis: 'stima visiva proporzioni corpo',
+  };
+}
+
+/**
  * Draws a visual side-by-side biometric scale correspondence verification canvas
  * connecting matched scale keypoints between the query flank and archived flank.
  */
-export async function renderMatchVerificationCanvas(canvas, previewUrlA, previewUrlB, inliers) {
+export async function renderMatchVerificationCanvas(
+  canvas,
+  previewUrlA,
+  previewUrlB,
+  inliers,
+  { showLines = true } = {}
+) {
   const [imgA, imgB] = await Promise.all([loadImage(previewUrlA), loadImage(previewUrlB)]);
   const w = CANON_W;
   const h = CANON_H;
@@ -623,6 +669,8 @@ export async function renderMatchVerificationCanvas(canvas, previewUrlA, preview
   ctx.fillStyle = '#9BA69D';
   ctx.fillText('NUOVA CATTURA', 6, 15);
   ctx.fillText('ESEMPLARE IN ARCHIVIO', w + gap + 6, 15);
+
+  if (!showLines) return;
 
   // Draw matched scale lines & nodes
   const show = (inliers || []).slice(0, 14);

@@ -29,7 +29,7 @@ export function renderGrowthChartSvg(captures) {
   const pts = sorted.map((c, idx) => {
     const x = sorted.length === 1 ? padL + innerW / 2 : padL + (idx / (sorted.length - 1)) * innerW;
     const y = padT + innerH - ((Number(c.weightKg) - minW) / span) * innerH;
-    return { x, y, weight: Number(c.weightKg), date: c.date };
+    return { x, y, weight: Number(c.weightKg), estimated: Boolean(c.weightEstimated), date: c.date };
   });
 
   const polyline = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
@@ -37,7 +37,9 @@ export function renderGrowthChartSvg(captures) {
   const deltaStr =
     sorted.length > 1
       ? `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} kg dal primo rilevamento`
-      : 'Prima cattura registrata — aggiungi una ricattura per vedere la crescita';
+      : pts[0]?.estimated
+        ? 'Prima cattura (peso stimato)'
+        : 'Prima cattura registrata — aggiungi una ricattura per vedere la crescita';
 
   const gridLines = [0, 0.5, 1]
     .map((f) => {
@@ -53,8 +55,8 @@ export function renderGrowthChartSvg(captures) {
   const nodes = pts
     .map(
       (p) => `
-      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="#98c67c" stroke="#101512" stroke-width="2"/>
-      <text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" fill="#efece4" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">${p.weight.toFixed(1)} kg</text>
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${p.estimated ? '#dfa446' : '#98c67c'}" stroke="#101512" stroke-width="2"/>
+      <text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" fill="#efece4" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">${p.estimated ? '~' : ''}${p.weight.toFixed(1)} kg</text>
       <text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#98a69b" font-family="JetBrains Mono, monospace" font-size="10">${(p.date || '').slice(0, 10)}</text>
     `
     )
