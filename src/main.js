@@ -21,6 +21,7 @@ import {
 import { DEMO_PHOTOS, seedDemoArchive } from './ui/demoData.js';
 import { FlankCropper } from './ui/cropper.js';
 import { renderGrowthChartSvg } from './ui/growthChart.js';
+import { DEFAULT_ARCHIVE_FILTERS, filterAndSortArchive } from './ui/archiveFilters.js';
 
 // ==================== APP STATE ====================
 const state = {
@@ -69,8 +70,9 @@ const state = {
   selectedMatchIdx: 0,
   blinkMode: false,
 
-  // Archive cache
+  // Archive cache & filters
   carps: [],
+  archiveFilters: { ...DEFAULT_ARCHIVE_FILTERS },
 };
 
 const analyzer = new CameraAnalyzer();
@@ -1033,47 +1035,116 @@ async function handleSaveCatchSubmit(e) {
 }
 
 // ==================== ARCHIVE & DETAIL MODAL ====================
-async function refreshArchiveUI() {
-  const carps = await getAllCarps();
-  state.carps = carps;
+function syncArchiveFilterControls() {
+  const bar = $('archive-filters-bar');
+  if (!bar) return;
+  bar.querySelectorAll('.filter-chip-row[data-filter-group]').forEach((row) => {
+    const group = row.dataset.filterGroup;
+    const activeVal = state.archiveFilters[group] || 'all';
+    row.querySelectorAll('.filter-chip').forEach((chip) => {
+      const isActive = chip.dataset.filterValue === activeVal;
+      chip.classList.toggle('active', isActive);
+      chip.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+  });
+  const sortSelect = $('archive-sort');
+  if (sortSelect && sortSelect.value !== state.archiveFilters.sort) {
+    sortSelect.value = state.archiveFilters.sort;
+  }
+}
 
+function resetArchiveFilters({ preserveSort = true } = {}) {
+  state.archiveFilters = {
+    ...DEFAULT_ARCHIVE_FILTERS,
+    sort: preserveSort ? state.archiveFilters.sort : DEFAULT_ARCHIVE_FILTERS.sort,
+  };
+  syncArchiveFilterControls();
+  renderArchiveView();
+}
+
+function renderArchiveView() {
+  const carps = state.carps || [];
   const totalCarps = carps.length;
-  const totalCaptures = carps.reduce((s, c) => s + (c.captures?.length || 0), 0);
-  const recaptures = Math.max(0, totalCaptures - totalCarps);
-  const pb = carps.reduce((m, c) => Math.max(m, Number(c.maxWeightKg) || 0), 0);
-
-  $('stat-unique').textContent = String(totalCarps);
-  $('stat-captures').textContent = String(totalCaptures);
-  $('stat-recaptures').textContent = String(recaptures);
-  $('stat-pb').textContent = pb > 0 ? `${pb.toFixed(1)} kg` : '-- kg';
-
   const grid = $('archive-grid');
+  const filtersBar = $('archive-filters-bar');
+  const emptyEl = $('archive-empty');
+  const noResultsEl = $('archive-no-results');
+
   grid.innerHTML = '';
 
   if (totalCarps === 0) {
-    $('archive-empty').classList.remove('hidden');
+    $('stat-unique').textContent = '0';
+    $('stat-captures').textContent = '0';
+    $('stat-recaptures').textContent = '0';
+    $('stat-pb').textContent = '-- kg';
+    $('stat-avg').textContent = '-- kg';
+    $('stat-total').textContent = '-- kg';
+    filtersBar?.classList.add('hidden');
+    noResultsEl?.classList.add('hidden');
+    emptyEl.classList.remove('hidden');
     return;
   }
-  $('archive-empty').classList.add('hidden');
 
-  carps.forEach((carp) => {
-    const capCount = carp.captures?.length || 0;
-    const latestCap = carp.captures?.[carp.captures.length - 1];
-    const isEst = Boolean(latestCap?.weightEstimated);
+  emptyEl.classList.add('hidden');
+  filtersBar?.classList.remove('hidden');
+  syncArchiveFilterControls();
+
+  const { items, stats, activeFilterCount } = filterAndSortArchive(carps, state.archiveFilters);
+
+  $('stat-unique').textContent = String(stats.uniqueCount);
+  $('stat-captures').textContent = String(stats.captureCount);
+  $('stat-recaptures').textContent = String(stats.recaptureCount);
+  $('stat-pb').textContent = stats.pbKg > 0 ? `${stats.pbKg.toFixed(1)} kg` : '-- kg';
+  $('stat-avg').textContent = stats.avgWeightKg > 0 ? `${stats.avgWeightKg.toFixed(1)} kg` : '-- kg';
+  $('stat-total').textContent = stats.totalWeightKg > 0 ? `${stats.totalWeightKg.toFixed(1)} kg` : '-- kg';
+
+  const resetBtn = $('btn-reset-filters');
+  resetBtn?.classList.toggle('hidden', activeFilterCount === 0);
+
+  const summaryEl = $('archive-filter-summary');
+  if (summaryEl) {
+    if (activeFilterCount > 0) {
+      summaryEl.textContent = `${stats.uniqueCount} di ${totalCarps} esemplari · ${stats.captureCount} ${
+        stats.captureCount === 1 ? 'cattura' : 'catture'
+      } · filtri (${activeFilterCount})`;
+    } else {
+      summaryEl.textContent = `${totalCarps} ${totalCarps === 1 ? 'esemplare' : 'esemplari'} · ${stats.captureCount} ${
+        stats.captureCount === 1 ? 'cattura' : 'catture'
+      }`;
+    }
+  }
+
+  if (items.length === 0) {
+    noResultsEl?.classList.remove('hidden');
+    return;
+  }
+  noResultsEl?.classList.add('hidden');
+
+  items.forEach(({ carp, matchingCaptures, matchingIds, latestMatchingCapture }) => {
+    const totalCapCount = carp.captures?.length || 0;
+    const matchedCapCount = matchingCaptures.length;
+    const displayCap = latestMatchingCapture || carp.captures?.[carp.captures.length - 1];
+    const displayWeight = Number(displayCap?.weightKg ?? carp.latestWeightKg ?? 0);
+    const isEst = Boolean(displayCap?.weightEstimated);
     const hasLeft = (carp.signatures?.left?.length || 0) > 0;
     const hasRight = (carp.signatures?.right?.length || 0) > 0;
-    const latestDate = latestCap?.date || '';
+    const latestDate = displayCap?.date || '';
     const wShort =
-      latestCap?.weather && Number.isFinite(latestCap.weather.pressureHpa)
-        ? `${latestCap.weather.pressureHpa} hPa · ${latestCap.weather.windCode || ''}`
+      displayCap?.weather && Number.isFinite(displayCap.weather.pressureHpa)
+        ? `${displayCap.weather.pressureHpa} hPa · ${displayCap.weather.windCode || ''}`
         : '';
+    const capLabel =
+      activeFilterCount > 0 && matchedCapCount !== totalCapCount
+        ? `${matchedCapCount}/${totalCapCount} CATTURE`
+        : `${totalCapCount} ${totalCapCount === 1 ? 'CATTURA' : 'CATTURE'}`;
+
     const card = document.createElement('article');
     card.className = 'carp-card';
     card.innerHTML = `
       <div class="carp-card-img-wrap">
         <img src="${carp.coverPhotoUrl}" alt="${escapeHtml(carp.name)}" loading="lazy" />
         <div class="carp-card-scrim"></div>
-        <span class="carp-weight-tag ${isEst ? 'is-est' : ''}">${isEst ? '~' : ''}${Number(carp.latestWeightKg || 0).toFixed(1)} KG${isEst ? ' STIMA' : ''}</span>
+        <span class="carp-weight-tag ${isEst ? 'is-est' : ''}">${isEst ? '~' : ''}${displayWeight.toFixed(1)} KG${isEst ? ' STIMA' : ''}</span>
         <div class="carp-card-overlay">
           <h3>${escapeHtml(carp.name)}</h3>
           <div class="carp-card-sub">
@@ -1084,7 +1155,7 @@ async function refreshArchiveUI() {
       </div>
       <div class="carp-card-foot">
         <div class="carp-card-stats">
-          <span class="mono">${capCount} ${capCount === 1 ? 'CATTURA' : 'CATTURE'}</span>
+          <span class="mono">${capLabel}</span>
           ${latestDate ? `<span class="mono muted">${escapeHtml(latestDate)}</span>` : ''}
           ${wShort ? `<span class="mono muted">${escapeHtml(wShort)}</span>` : ''}
         </div>
@@ -1094,9 +1165,15 @@ async function refreshArchiveUI() {
         </div>
       </div>
     `;
-    card.addEventListener('click', () => openCarpModal(carp));
+    card.addEventListener('click', () => openCarpModal(carp, activeFilterCount > 0 ? matchingIds : null));
     grid.appendChild(card);
   });
+}
+
+async function refreshArchiveUI() {
+  const carps = await getAllCarps();
+  state.carps = carps;
+  renderArchiveView();
 }
 
 function formatWeatherLine(w) {
@@ -1109,7 +1186,7 @@ function formatWeatherLine(w) {
   return parts.join(' · ');
 }
 
-function openCarpModal(carp) {
+function openCarpModal(carp, matchingCaptureIds = null) {
   $('modal-carp-name').textContent = carp.name;
   $('modal-carp-meta').textContent = `${carp.type || 'specchi'} · Max ${Number(carp.maxWeightKg || 0).toFixed(
     1
@@ -1121,11 +1198,12 @@ function openCarpModal(carp) {
       const wLine = formatWeatherLine(cap.weather);
       const windyHref = cap.weather?.windyUrl || (Number.isFinite(cap.weather?.lat) ? buildWindyUrl(cap.weather.lat, cap.weather.lon) : '');
       const isEst = Boolean(cap.weightEstimated);
+      const isFilterMatch = Boolean(matchingCaptureIds && cap.id && matchingCaptureIds.has(cap.id));
       return `
-      <div class="timeline-entry">
+      <div class="timeline-entry ${isFilterMatch ? 'is-filter-match' : ''}">
         <img src="${cap.photoUrl}" alt="Cattura ${escapeHtml(cap.date)}" />
         <div>
-          <h5><span class="mono">${isEst ? '~' : ''}${Number(cap.weightKg || 0).toFixed(1)} kg</span>${isEst ? ' <span class="est-tag">stima</span>' : ''} · ${escapeHtml(cap.date)}${cap.time ? ` <span class="mono small muted">${escapeHtml(cap.time)}</span>` : ''}</h5>
+          <h5><span class="mono">${isEst ? '~' : ''}${Number(cap.weightKg || 0).toFixed(1)} kg</span>${isEst ? ' <span class="est-tag">stima</span>' : ''} · ${escapeHtml(cap.date)}${cap.time ? ` <span class="mono small muted">${escapeHtml(cap.time)}</span>` : ''}${isFilterMatch ? ' <span class="match-filter-tag">Nel filtro</span>' : ''}</h5>
           <p>Fianco ${cap.flank === 'right' ? 'DX' : 'SX'}${cap.lake ? ` · ${escapeHtml(cap.lake)}` : ''}${
         cap.bait ? ` · ${escapeHtml(cap.bait)}` : ''
       }</p>
@@ -1468,6 +1546,25 @@ function init() {
   $('btn-goto-camera').addEventListener('click', () => switchTab('camera'));
   $('btn-close-modal').addEventListener('click', closeCarpModal);
   $('modal-backdrop').addEventListener('click', closeCarpModal);
+
+  $('archive-filters-bar')?.addEventListener('click', (ev) => {
+    const chip = ev.target.closest('.filter-chip');
+    if (!chip) return;
+    const row = chip.closest('.filter-chip-row[data-filter-group]');
+    const group = row?.dataset.filterGroup;
+    const value = chip.dataset.filterValue;
+    if (!group || !value) return;
+    state.archiveFilters[group] = value;
+    renderArchiveView();
+  });
+
+  $('archive-sort')?.addEventListener('change', (ev) => {
+    state.archiveFilters.sort = ev.target.value || 'recent';
+    renderArchiveView();
+  });
+
+  $('btn-reset-filters')?.addEventListener('click', () => resetArchiveFilters());
+  $('btn-empty-reset-filters')?.addEventListener('click', () => resetArchiveFilters());
 
   $('btn-export-backup').addEventListener('click', async () => {
     const json = await exportArchiveJson();

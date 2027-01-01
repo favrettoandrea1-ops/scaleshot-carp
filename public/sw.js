@@ -1,4 +1,4 @@
-const CACHE_NAME = 'scaleshot-v7';
+const CACHE_NAME = 'scaleshot-v8';
 const CORE_ASSETS = [
   './',
   './index.html',
