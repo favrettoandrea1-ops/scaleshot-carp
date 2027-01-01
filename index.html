@@ -2,8 +2,8 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#08090a" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0d0c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="description" content="ScaleShot: autoscatto hands-free Carp-Care (pescatore + carpa) e riconoscimento biometrico delle squame ScaleID 100% offline." />
@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script type="module" crossorigin src="./assets/index-PFye24I_.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CcA_f3Fu.css">
+  <script type="module" crossorigin src="./assets/index-DYK4Daqd.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-1uwhh8WB.css">
 </head>
 <body>
   <div id="soft-light-overlay" class="soft-light-overlay" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
         </span>
         <div class="brand-copy">
           <h1 class="brand-title">SCALESHOT</h1>
-          <span class="brand-sub">SoloShot · v7</span>
+          <span class="brand-sub">SoloShot · v8</span>
         </div>
       </div>
 
@@ -127,12 +127,6 @@
           <!-- Clean Idle Launch Surface (zero clipping on 360px-390px mobile screens) -->
           <div id="camera-placeholder" class="camera-placeholder">
             <div class="placeholder-inner">
-              <div class="placeholder-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                  <circle cx="12" cy="13" r="4"></circle>
-                </svg>
-              </div>
               <h2>SoloShot — Foto Ricordo</h2>
               <p>Inquadra <strong>te e tutta la carpa</strong> hands-free con raffica anti-codata e meteo automatico, oppure importa da <strong>Galleria / Google Foto</strong>.</p>
 
@@ -230,7 +224,7 @@
           </div>
 
           <div class="quick-row">
-            <button id="btn-timer-toggle" class="btn btn-ghost" type="button">
+            <button id="btn-timer-toggle" class="btn btn-secondary" type="button">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="13" r="8"></circle>
                 <path d="M12 9v4l2 2"></path>
@@ -239,13 +233,13 @@
               <span id="timer-btn-label">Carp-Care</span>
             </button>
 
-            <label class="btn btn-secondary file-btn">
+            <label class="btn btn-ghost file-btn">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="17 8 12 3 7 8"></polyline>
                 <line x1="12" y1="3" x2="12" y2="15"></line>
               </svg>
-              <span>Galleria</span>
+              <span>Importa Foto</span>
               <input id="input-quick-upload" type="file" accept="image/*" />
             </label>
           </div>
@@ -289,18 +283,21 @@
         <!-- Demo Quick-Test Strip -->
         <div id="scaleid-demo-strip" class="demo-strip">
           <div class="demo-strip-text">
-            <strong>Test Day vs Night:</strong> verifica il matching biometrico sulle 3 foto test integrate o carica le tue dalla galleria.
+            <strong>Test Day vs Night:</strong> prova il matching biometrico sulle foto demo integrate.
           </div>
           <div class="demo-strip-actions">
-            <button id="btn-load-demo" class="btn btn-sm btn-secondary" type="button">Carica 2 Demo</button>
-            <button id="btn-test-recapture" class="btn btn-sm btn-primary" type="button">Test Ricattura Notte</button>
+            <button id="btn-load-demo" class="btn btn-sm btn-ghost" type="button">Carica 2 Demo</button>
+            <button id="btn-test-recapture" class="btn btn-sm btn-secondary" type="button">Test Ricattura Notte</button>
           </div>
         </div>
 
         <!-- Step 1: Interactive Flank Cropper on Full Trophy Photo -->
         <div class="card cropper-card">
           <div class="card-bar">
-            <h3 class="card-title">Riquadro Fianco Carpa</h3>
+            <div class="card-title-group">
+              <span class="step-pill mono">1</span>
+              <h3 class="card-title">Riquadro Fianco Carpa</h3>
+            </div>
             <div class="flank-toggles">
               <div class="segmented" id="seg-flank" role="group" aria-label="Lato del fianco">
                 <button type="button" class="seg-btn active" data-val="left">Fianco SX</button>
@@ -335,7 +332,10 @@
         <!-- Step 2: Biometric Results & Visual Match Verifier -->
         <div id="scaleid-results" class="card results-card hidden">
           <div class="card-bar">
-            <h3 class="card-title">Corrispondenze Biometriche</h3>
+            <div class="card-title-group">
+              <span class="step-pill mono">2</span>
+              <h3 class="card-title">Corrispondenze Biometriche</h3>
+            </div>
             <span id="sig-meta" class="mono small muted"></span>
           </div>
 
@@ -368,7 +368,10 @@
         <!-- Step 3: Save Catch Form (1-Tap Friendly — Zero Mandatory Fields) -->
         <div id="save-catch-card" class="card save-card hidden">
           <div class="card-bar">
-            <h3 class="card-title">Salva nello Storico</h3>
+            <div class="card-title-group">
+              <span class="step-pill mono">3</span>
+              <h3 class="card-title">Salva nello Storico</h3>
+            </div>
             <span id="save-mode-badge" class="badge badge-new">Nuovo Esemplare</span>
           </div>
 
@@ -507,16 +510,74 @@
             <strong id="stat-unique" class="mono">0</strong>
           </div>
           <div class="stat-item">
-            <span class="stat-label">Catture totali</span>
+            <span class="stat-label">Catture</span>
             <strong id="stat-captures" class="mono">0</strong>
           </div>
           <div class="stat-item">
             <span class="stat-label">Ricatture</span>
             <strong id="stat-recaptures" class="mono">0</strong>
           </div>
-          <div class="stat-item">
+          <div class="stat-item is-highlight">
             <span class="stat-label">Record (PB)</span>
             <strong id="stat-pb" class="mono">-- kg</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Media peso</span>
+            <strong id="stat-avg" class="mono">-- kg</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Peso totale</span>
+            <strong id="stat-total" class="mono">-- kg</strong>
+          </div>
+        </div>
+
+        <div id="archive-filters-bar" class="archive-filters hidden" aria-label="Filtri rapidi e ordinamento archivio">
+          <div class="archive-filters-head">
+            <span id="archive-filter-summary" class="archive-filter-summary mono">0 esemplari</span>
+            <div class="archive-filters-controls">
+              <button id="btn-reset-filters" class="btn btn-sm btn-ghost hidden" type="button">Azzera filtri</button>
+              <label class="archive-sort-wrap">
+                <span class="sr-only">Ordina esemplari</span>
+                <select id="archive-sort" class="archive-sort" aria-label="Ordina esemplari">
+                  <option value="recent">Più recenti</option>
+                  <option value="weight">Peso max ↓</option>
+                  <option value="captures">Più catture</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <span class="filter-group-label">Periodo</span>
+            <div class="filter-chip-row" data-filter-group="period" role="group" aria-label="Filtro periodo">
+              <button type="button" class="filter-chip active" data-filter-value="all" aria-pressed="true">Tutto</button>
+              <button type="button" class="filter-chip" data-filter-value="30d" aria-pressed="false">30gg</button>
+              <button type="button" class="filter-chip" data-filter-value="year" aria-pressed="false">Quest'anno</button>
+              <button type="button" class="filter-chip" data-filter-value="spring" aria-pressed="false">Primavera</button>
+              <button type="button" class="filter-chip" data-filter-value="summer" aria-pressed="false">Estate</button>
+              <button type="button" class="filter-chip" data-filter-value="autumn" aria-pressed="false">Autunno</button>
+              <button type="button" class="filter-chip" data-filter-value="winter" aria-pressed="false">Inverno</button>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <span class="filter-group-label">Cielo</span>
+            <div class="filter-chip-row" data-filter-group="sky" role="group" aria-label="Filtro cielo">
+              <button type="button" class="filter-chip active" data-filter-value="all" aria-pressed="true">Tutti</button>
+              <button type="button" class="filter-chip" data-filter-value="clear" aria-pressed="false">Sereno</button>
+              <button type="button" class="filter-chip" data-filter-value="cloudy" aria-pressed="false">Nuvoloso/Coperto</button>
+              <button type="button" class="filter-chip" data-filter-value="rain" aria-pressed="false">Pioggia/Temporale</button>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <span class="filter-group-label">Pressione</span>
+            <div class="filter-chip-row" data-filter-group="pressure" role="group" aria-label="Filtro trend barometrico">
+              <button type="button" class="filter-chip active" data-filter-value="all" aria-pressed="true">Tutte</button>
+              <button type="button" class="filter-chip" data-filter-value="falling" aria-pressed="false">↓ In calo</button>
+              <button type="button" class="filter-chip" data-filter-value="steady" aria-pressed="false">→ Stabile</button>
+              <button type="button" class="filter-chip" data-filter-value="rising" aria-pressed="false">↑ In rialzo</button>
+            </div>
           </div>
         </div>
 
@@ -526,6 +587,14 @@
           <div class="placeholder-actions">
             <button id="btn-archive-load-demo" class="btn btn-primary" type="button">Carica 2 Carpe Demo</button>
             <button id="btn-goto-camera" class="btn btn-secondary" type="button">Apri SoloShot</button>
+          </div>
+        </div>
+
+        <div id="archive-no-results" class="card empty-archive hidden">
+          <h3>Nessuna cattura corrisponde ai filtri</h3>
+          <p class="muted">Prova a rimuovere uno dei filtri di periodo, cielo o pressione per tornare a vedere i tuoi esemplari.</p>
+          <div class="placeholder-actions">
+            <button id="btn-empty-reset-filters" class="btn btn-primary" type="button">Azzera filtri</button>
           </div>
         </div>
 
